@@ -1,0 +1,13 @@
+# Dependências e saídas de build
+node_modules/
+dist/
+target/
+
+# Banco local do perfil "dev" (H2)
+backend/data/
+
+# Ambiente e logs
+.env
+*.log
+.idea/
+.vite/

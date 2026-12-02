@@ -1,0 +1,219 @@
+:root {
+  /* Grafite e papel: a base neutra da referência visual */
+  --grafite-950: #1b1c1e;
+  --grafite-900: #232426;
+  --grafite-700: #3a3b3e;
+  --grafite-500: #6a6c70;
+  --grafite-300: #b9bbbf;
+  --papel: #f8f6f2;
+  --papel-2: #f1eee8;
+  --branco: #ffffff;
+  --linha: #dcd7cd;
+  --linha-forte: #c6c0b2;
+
+  /* Laranja: ações e seleção. "forte" garante contraste AA com texto branco; "tinta" para texto sobre papel. */
+  --laranja: #e8710c;
+  --laranja-forte: #bf5507;
+  --laranja-tinta: #a34504;
+  --laranja-fundo: #fdeee0;
+  --laranja-borda: #f0b98a;
+
+  --tinta: #1f2022;
+  --tinta-suave: #55575c;
+  --sucesso: #2f6b3d;
+  --alerta: #b3261e;
+  --alerta-tinta: #8c1d17;
+
+  --raio: 12px;
+  --raio-g: 16px;
+  --sombra: 0 1px 2px rgba(31, 32, 34, 0.06), 0 10px 28px rgba(31, 32, 34, 0.07);
+
+  --altura-cabecalho: 56px;
+  --margem: clamp(16px, 4.2vw, 64px);
+  --largura-max: 1560px;
+
+  font-family: 'Montserrat Variable', 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--papel);
+}
+
+body {
+  margin: 0;
+  color: var(--tinta);
+  background: var(--papel);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+a {
+  color: var(--laranja-tinta);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 3px solid var(--laranja-forte);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pular-conteudo {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--laranja-forte);
+  color: var(--branco);
+  font-weight: 700;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+
+.pular-conteudo:focus {
+  top: 8px;
+}
+
+/* Botões compartilhados entre as telas */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.botao--primario {
+  background: var(--laranja-forte);
+  color: var(--branco);
+}
+
+.botao--primario:hover:not(:disabled) {
+  background: #a84a05;
+}
+
+.botao--primario:disabled {
+  background: var(--linha-forte);
+  color: var(--grafite-500);
+  cursor: not-allowed;
+}
+
+.botao--contorno {
+  background: var(--branco);
+  border-color: var(--linha-forte);
+  color: var(--tinta);
+}
+
+.botao--contorno:hover {
+  border-color: var(--laranja-forte);
+  color: var(--laranja-tinta);
+}
+
+.botao--texto {
+  background: none;
+  padding: 0 4px;
+  min-height: 44px;
+  color: var(--tinta);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+.botao--texto:hover {
+  color: var(--laranja-tinta);
+}
+
+/* Selo único de simulação: aparece uma vez por tela. */
+.selo-simulacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--papel-2);
+  border: 1px solid var(--linha-forte);
+  color: var(--tinta-suave);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cartao {
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

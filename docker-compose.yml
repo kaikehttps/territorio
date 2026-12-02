@@ -1,0 +1,41 @@
+# Território: banco, API e front-end.
+#   docker compose up --build   →   http://localhost:8080
+name: territorio
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: territorio
+      POSTGRES_USER: territorio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-territorio}
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U territorio -d territorio"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    build: ./backend
+    environment:
+      PORT: "8081"
+      DB_URL: jdbc:postgresql://db:5432/territorio
+      DB_USER: territorio
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-territorio}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  dados-postgres:

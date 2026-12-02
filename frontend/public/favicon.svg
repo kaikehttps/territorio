@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Território">
+  <rect width="64" height="64" rx="14" fill="#232426"/>
+  <ellipse cx="30" cy="32" rx="20" ry="14" transform="rotate(-24 30 32)" fill="#f08524"/>
+  <ellipse cx="26" cy="35" rx="12" ry="8" transform="rotate(-24 26 35)" fill="#e03c14"/>
+  <ellipse cx="23" cy="37" rx="6.5" ry="4.4" transform="rotate(-24 23 37)" fill="#b31918"/>
+</svg>
