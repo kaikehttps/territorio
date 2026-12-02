@@ -6,7 +6,8 @@ import type { Foto, ProjetoDetalhe } from '../api/tipos'
 import AcompanhamentoDoProjeto from '../components/AcompanhamentoDoProjeto.vue'
 import ComparadorAntesDepois from '../components/ComparadorAntesDepois.vue'
 import FotoDocumental from '../components/FotoDocumental.vue'
-import { ROTULO_PRECISAO, formatarCoordenada, urlGoogleMaps } from '../lib/coordenadas'
+import { idioma, t } from '../i18n'
+import { formatarCoordenada, rotuloPrecisao, urlGoogleMaps } from '../lib/coordenadas'
 import { formatarData } from '../lib/formato'
 import { escolherProjeto, mapaStore } from '../stores/mapaStore'
 
@@ -31,7 +32,7 @@ const vistoriaDestacada = computed(() => (rota.query.vistoria ? Number(rota.quer
 const pendenciaDestacada = computed(() => (rota.query.pendencia ? Number(rota.query.pendencia) : null))
 
 const caminhoDoMapa = computed(() =>
-  mapaStore.escopo === 'br' || (projeto.value && projeto.value.uf !== 'CE') ? 'Projetos no Brasil' : 'Projetos no Ceará',
+  mapaStore.escopo === 'br' || (projeto.value && projeto.value.uf !== 'CE') ? t().mapa.tituloBrasil : t().mapa.tituloCeara,
 )
 const comTituloLongo = computed(() => (projeto.value?.nome.length ?? 0) > 42)
 
@@ -59,7 +60,7 @@ async function carregar(id: string): Promise<void> {
     sincronizarMapa(projeto.value)
     document.title = `${projeto.value.nome} · Território · Quanta`
   } catch (e) {
-    erro.value = e instanceof ErroDeApi && e.status === 404 ? 'Este projeto não foi encontrado.' : e instanceof ErroDeApi ? e.message : 'Não foi possível carregar o projeto.'
+    erro.value = e instanceof ErroDeApi && e.status === 404 ? t().projeto.naoEncontrado : e instanceof ErroDeApi ? e.message : t().projeto.erro
   } finally {
     carregando.value = false
   }
@@ -70,17 +71,17 @@ watch(() => props.id, carregar, { immediate: true })
 
 <template>
   <div class="ficha">
-    <nav class="ficha__caminho" aria-label="Você está em">
+    <nav class="ficha__caminho" :aria-label="t().projeto.voceEstaEm">
       <RouterLink to="/">{{ caminhoDoMapa }}</RouterLink>
       <span aria-hidden="true">/</span>
       <span aria-current="page" class="ficha__caminho-atual">{{ projeto?.nome ?? '…' }}</span>
     </nav>
 
-    <p v-if="carregando" class="ficha__estado" role="status">Carregando o projeto…</p>
+    <p v-if="carregando" class="ficha__estado" role="status">{{ t().projeto.carregando }}</p>
 
     <div v-else-if="erro" class="ficha__estado ficha__estado--erro" role="alert">
       <p>{{ erro }}</p>
-      <RouterLink to="/" class="botao botao--primario">Voltar ao mapa</RouterLink>
+      <RouterLink to="/" class="botao botao--primario">{{ t().projeto.voltarAoMapa }}</RouterLink>
     </div>
 
     <template v-else-if="projeto">
@@ -88,14 +89,14 @@ watch(() => props.id, carregar, { immediate: true })
         <div>
           <h1 :class="{ 'ficha__titulo--longo': comTituloLongo }">{{ projeto.nome }}</h1>
           <p class="ficha__local">{{ projeto.municipio }} · {{ projeto.uf }} · {{ projeto.areaAtuacao }}</p>
-          <RouterLink to="/" class="ficha__voltar">← Voltar ao mapa</RouterLink>
+          <RouterLink to="/" class="ficha__voltar">← {{ t().projeto.voltarAoMapa }}</RouterLink>
         </div>
-        <RouterLink :to="rotaDaVistoria" class="botao botao--primario ficha__iniciar">Simular vistoria</RouterLink>
+        <RouterLink :to="rotaDaVistoria" class="botao botao--primario ficha__iniciar">{{ t().ficha.simularVistoria }}</RouterLink>
       </header>
 
-      <nav class="ficha__secoes" aria-label="Seções da ficha">
-        <a href="#acompanhamento">Acompanhamento</a>
-        <a href="#sobre-a-obra">Sobre a obra</a>
+      <nav class="ficha__secoes" :aria-label="t().projeto.secoes">
+        <a href="#acompanhamento">{{ t().projeto.acompanhamento }}</a>
+        <a href="#sobre-a-obra">{{ t().projeto.sobreAObra }}</a>
       </nav>
 
       <AcompanhamentoDoProjeto
@@ -107,8 +108,9 @@ watch(() => props.id, carregar, { immediate: true })
 
       <section id="sobre-a-obra" class="sobre" aria-labelledby="titulo-sobre">
         <header class="sobre__cabecalho">
-          <h2 id="titulo-sobre">Sobre a obra</h2>
-          <p class="selo-fontes">Fontes públicas · datas das fontes</p>
+          <h2 id="titulo-sobre">{{ t().projeto.sobreAObra }}</h2>
+          <p class="selo-fontes">{{ t().projeto.fontesPublicas }}</p>
+          <p v-if="idioma !== 'pt'" class="aviso-idioma">{{ t().comum.conteudoEmPortugues }}</p>
         </header>
 
         <div v-if="comparacao || fotoExibida" class="ficha__imagem">
@@ -119,21 +121,21 @@ watch(() => props.id, carregar, { immediate: true })
 
           <dl v-if="referencia" class="ficha__creditos">
             <div v-if="comparacao && antes && depois" class="ficha__credito-legenda">
-              <dt class="visualmente-oculto">Legenda</dt>
-              <dd><strong>Antes:</strong> {{ antes.legenda }} <strong>Depois:</strong> {{ depois.legenda }}</dd>
+              <dt class="visualmente-oculto">{{ t().projeto.legenda }}</dt>
+              <dd><strong>{{ t().projeto.antes }}</strong> {{ antes.legenda }} <strong>{{ t().projeto.depois }}</strong> {{ depois.legenda }}</dd>
             </div>
             <div v-else class="ficha__credito-legenda">
-              <dt class="visualmente-oculto">Legenda</dt>
+              <dt class="visualmente-oculto">{{ t().projeto.legenda }}</dt>
               <dd>{{ referencia.legenda }}</dd>
             </div>
-            <div><dt>Crédito</dt><dd>{{ referencia.credito }}</dd></div>
-            <div v-if="referencia.dataRegistro"><dt>Data do registro</dt><dd>{{ formatarData(referencia.dataRegistro) }}</dd></div>
-            <div v-if="referencia.baseReutilizacao"><dt>Reutilização</dt><dd>{{ referencia.baseReutilizacao }}</dd></div>
+            <div><dt>{{ t().projeto.credito }}</dt><dd>{{ referencia.credito }}</dd></div>
+            <div v-if="referencia.dataRegistro"><dt>{{ t().projeto.dataRegistro }}</dt><dd>{{ formatarData(referencia.dataRegistro) }}</dd></div>
+            <div v-if="referencia.baseReutilizacao"><dt>{{ t().projeto.reutilizacao }}</dt><dd>{{ referencia.baseReutilizacao }}</dd></div>
             <div>
-              <dt>Fonte</dt>
+              <dt>{{ t().projeto.fonte }}</dt>
               <dd>
                 {{ referencia.fonte.nome }} ·
-                <a :href="referencia.fonte.url" target="_blank" rel="noopener noreferrer">Consultar fonte<span class="visualmente-oculto"> (abre em nova aba)</span></a>
+                <a :href="referencia.fonte.url" target="_blank" rel="noopener noreferrer">{{ t().projeto.consultarFonte }}<span class="visualmente-oculto"> {{ t().comum.novaAba }}</span></a>
               </dd>
             </div>
           </dl>
@@ -141,51 +143,51 @@ watch(() => props.id, carregar, { immediate: true })
 
         <div class="ficha__blocos">
           <section class="bloco" aria-labelledby="titulo-atuacao">
-            <h3 id="titulo-atuacao">Atuação da Quanta</h3>
+            <h3 id="titulo-atuacao">{{ t().projeto.atuacao }}</h3>
             <p class="bloco__texto">{{ projeto.atuacaoQuanta }}</p>
             <div v-if="projeto.destaque" class="bloco__destaque">
               <h4>{{ projeto.destaque.titulo }}</h4>
               <p>{{ projeto.destaque.texto }}</p>
             </div>
             <p class="bloco__rodape">
-              <a :href="projeto.portfolioUrl" target="_blank" rel="noopener noreferrer">Ver no portfólio da Quanta<span class="visualmente-oculto"> (abre em nova aba)</span></a>
+              <a :href="projeto.portfolioUrl" target="_blank" rel="noopener noreferrer">{{ t().projeto.verPortfolio }}<span class="visualmente-oculto"> {{ t().comum.novaAba }}</span></a>
             </p>
           </section>
 
           <section class="bloco" aria-labelledby="titulo-marco">
-            <h3 id="titulo-marco">Marco documentado</h3>
+            <h3 id="titulo-marco">{{ t().projeto.marco }}</h3>
             <p class="bloco__data">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
                 <path d="M3.5 10h17M8 3v4M16 3v4" />
               </svg>
-              <span><span class="visualmente-oculto">Data da fonte: </span>{{ projeto.marco.dataRotulo }}</span>
+              <span><span class="visualmente-oculto">{{ t().projeto.dataDaFonte }} </span>{{ projeto.marco.dataRotulo }}</span>
             </p>
             <p class="bloco__texto bloco__texto--forte">{{ projeto.marco.titulo }}</p>
             <p class="bloco__texto">{{ projeto.marco.texto }}</p>
             <p v-if="fotoSoNaFonte" class="bloco__foto-fonte">
               {{ fotoSoNaFonte.legenda }}
-              <a :href="fotoSoNaFonte.fonte.url" target="_blank" rel="noopener noreferrer">Ver fotografia na fonte<span class="visualmente-oculto"> (abre em nova aba)</span></a>
+              <a :href="fotoSoNaFonte.fonte.url" target="_blank" rel="noopener noreferrer">{{ t().projeto.verFotoNaFonte }}<span class="visualmente-oculto"> {{ t().comum.novaAba }}</span></a>
               <span class="bloco__credito">{{ fotoSoNaFonte.credito }}</span>
             </p>
-            <p class="bloco__aviso">Registro da data da fonte; não indica o andamento atual da obra.</p>
+            <p class="bloco__aviso">{{ t().projeto.avisoMarco }}</p>
             <p class="bloco__rodape">
               {{ projeto.fonte.nome }} ·
-              <a :href="projeto.fonte.url" target="_blank" rel="noopener noreferrer">Consultar fonte<span class="visualmente-oculto"> (abre em nova aba)</span></a>
+              <a :href="projeto.fonte.url" target="_blank" rel="noopener noreferrer">{{ t().projeto.consultarFonte }}<span class="visualmente-oculto"> {{ t().comum.novaAba }}</span></a>
             </p>
           </section>
         </div>
 
         <section class="bloco locais" aria-labelledby="titulo-locais">
-          <h3 id="titulo-locais">Locais documentados</h3>
+          <h3 id="titulo-locais">{{ t().projeto.locais }}</h3>
           <ul>
             <li v-for="l in projeto.locais" :key="l.id">
               <span class="locais__nome">{{ l.nome }}</span>
-              <span class="locais__precisao">{{ ROTULO_PRECISAO[l.precisao] }}</span>
+              <span class="locais__precisao">{{ rotuloPrecisao(l.precisao) }}</span>
               <span class="locais__coord">{{ formatarCoordenada(l.latitude) }}, {{ formatarCoordenada(l.longitude) }} · {{ l.municipio }}/{{ l.uf }}</span>
               <span class="locais__fonte">
                 <a :href="l.fonte.url" target="_blank" rel="noopener noreferrer">{{ l.fonte.nome }}</a> ·
-                <a :href="urlGoogleMaps(l.latitude, l.longitude)" target="_blank" rel="noopener noreferrer">Google Maps</a>
+                <a :href="urlGoogleMaps(l.latitude, l.longitude)" target="_blank" rel="noopener noreferrer">{{ t().projeto.googleMaps }}</a>
               </span>
             </li>
           </ul>
@@ -301,12 +303,20 @@ watch(() => props.id, carregar, { immediate: true })
   font-size: 30px;
 }
 
+.aviso-idioma {
+  max-width: 70ch;
+  margin-top: 10px;
+  color: var(--tinta-suave);
+  font-size: 14px;
+  font-style: italic;
+}
+
 .selo-fontes {
   display: inline-block;
   margin-top: 8px;
   padding: 3px 12px;
   border-radius: 999px;
-  background: #e3f1e6;
+  background: var(--sucesso-fundo);
   color: var(--sucesso);
   font-size: 12.5px;
   font-weight: 700;
@@ -361,7 +371,7 @@ watch(() => props.id, carregar, { immediate: true })
   align-content: start;
   gap: 12px;
   padding: 22px 26px;
-  background: var(--branco);
+  background: var(--superficie);
   border: 1px solid var(--linha);
   border-radius: var(--raio);
 }

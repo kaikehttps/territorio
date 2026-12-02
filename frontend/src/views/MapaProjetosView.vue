@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { api, ErroDeApi, SELO_SIMULACAO } from '../api/cliente'
+import { api, ErroDeApi } from '../api/cliente'
 import type { ProjetoResumo } from '../api/tipos'
 import MapaCartografico from '../components/MapaCartografico.vue'
 import ProjetoCard from '../components/ProjetoCard.vue'
+import { idioma, t } from '../i18n'
 import { mapaStore } from '../stores/mapaStore'
 
 const projetos = ref<ProjetoResumo[]>([])
@@ -19,7 +20,7 @@ const listaAberta = ref(false)
 const alturaDaLista = ref(0)
 
 const noBrasil = computed(() => mapaStore.escopo === 'br')
-const titulo = computed(() => (noBrasil.value ? 'Projetos no Brasil' : 'Projetos no Ceará'))
+const titulo = computed(() => (noBrasil.value ? t().mapa.tituloBrasil : t().mapa.tituloCeara))
 const visiveis = computed(() => (noBrasil.value ? projetos.value : projetos.value.filter((p) => p.uf === 'CE')))
 const haPendencias = computed(() => visiveis.value.some((p) => p.simulacao.pendenciasAbertas > 0))
 const fichaAberta = computed(() => mapaStore.painelAberto && mapaStore.localAtivoId !== null)
@@ -33,7 +34,7 @@ async function carregar(): Promise<void> {
   try {
     projetos.value = await api.listarProjetos()
   } catch (e) {
-    erro.value = e instanceof ErroDeApi ? e.message : 'Não foi possível carregar os projetos.'
+    erro.value = e instanceof ErroDeApi ? e.message : t().mapa.erroProjetos
   } finally {
     carregando.value = false
   }
@@ -95,13 +96,15 @@ onBeforeUnmount(() => {
   <div class="pagina">
     <div v-if="erro" class="estado" role="alert">
       <p>{{ erro }}</p>
-      <button type="button" class="botao botao--primario" @click="carregar">Tentar novamente</button>
+      <button type="button" class="botao botao--primario" @click="carregar">{{ t().comum.tentarNovamente }}</button>
     </div>
 
     <div v-else class="grade" :style="{ '--folga-dos-controles': `${obstrucao}px` }">
       <div class="grade__mapa">
+        <!-- Trocar o idioma recria o mapa (os controles do MapLibre recebem os textos na criação); a câmera é preservada. -->
         <MapaCartografico
           v-if="!carregando"
+          :key="idioma"
           ref="mapa"
           :projetos="projetos"
           :escopo="mapaStore.escopo"
@@ -119,7 +122,7 @@ onBeforeUnmount(() => {
         <div class="lateral__topo">
           <div class="lateral__titulo">
             <h1 id="titulo-lista">{{ titulo }}</h1>
-            <p class="lateral__contagem">{{ visiveis.length }} {{ visiveis.length === 1 ? 'projeto' : 'projetos' }}</p>
+            <p class="lateral__contagem">{{ t().mapa.contagem(visiveis.length) }}</p>
           </div>
           <button
             type="button"
@@ -128,13 +131,13 @@ onBeforeUnmount(() => {
             aria-controls="lista-de-projetos"
             @click="listaAberta = !listaAberta"
           >
-            {{ listaAberta ? 'Ocultar lista' : 'Ver lista' }}
+            {{ listaAberta ? t().mapa.ocultarLista : t().mapa.verLista }}
             <svg :class="{ girada: listaAberta }" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
           </button>
         </div>
 
         <div id="lista-de-projetos" class="lateral__corpo">
-          <p v-if="carregando" class="lateral__vazio">Carregando projetos…</p>
+          <p v-if="carregando" class="lateral__vazio">{{ t().mapa.carregandoProjetos }}</p>
           <ul v-else class="lateral__lista">
             <ProjetoCard
               v-for="projeto in visiveis"
@@ -148,11 +151,11 @@ onBeforeUnmount(() => {
           </ul>
 
           <div class="lateral__rodape">
-            <button v-if="!noBrasil" type="button" class="botao botao--contorno" @click="verTodosNoBrasil">Ver todos no Brasil</button>
-            <button v-else type="button" class="botao botao--contorno" @click="voltarAoCeara">Voltar ao Ceará</button>
+            <button v-if="!noBrasil" type="button" class="botao botao--contorno" @click="verTodosNoBrasil">{{ t().mapa.verTodosNoBrasil }}</button>
+            <button v-else type="button" class="botao botao--contorno" @click="voltarAoCeara">{{ t().mapa.voltarAoCeara }}</button>
             <p v-if="haPendencias" class="lateral__legenda">
               <span class="lateral__selo" aria-hidden="true">1</span>
-              Pendências · {{ SELO_SIMULACAO }}
+              {{ t().mapa.legendaPendencias }} · {{ t().comum.selo }}
             </p>
           </div>
         </div>
@@ -301,7 +304,7 @@ onBeforeUnmount(() => {
     max-height: 58%;
     padding: 6px 16px calc(10px + env(safe-area-inset-bottom));
     border-radius: 18px 18px 0 0;
-    background: var(--branco);
+    background: var(--superficie);
     box-shadow: 0 -8px 24px rgba(20, 20, 22, 0.22);
   }
 
@@ -326,7 +329,7 @@ onBeforeUnmount(() => {
     padding: 0 14px;
     border: 1.5px solid var(--linha-forte);
     border-radius: 999px;
-    background: var(--branco);
+    background: var(--superficie);
     font-size: 14px;
     font-weight: 700;
   }

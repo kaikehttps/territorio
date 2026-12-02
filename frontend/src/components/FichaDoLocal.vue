@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import type { LocalDoProjeto, ProjetoResumo } from '../api/tipos'
-import { ROTULO_PRECISAO, formatarCoordenada, textoDasCoordenadas, urlGoogleMaps } from '../lib/coordenadas'
+import { t } from '../i18n'
+import { formatarCoordenada, rotuloPrecisao, textoDasCoordenadas, urlGoogleMaps } from '../lib/coordenadas'
 import { formatarData } from '../lib/formato'
 import type { DataDaImagem } from '../map/dataDaImagem'
 
@@ -53,9 +54,9 @@ watch(detalhesAbertos, async () => {
 async function copiar(): Promise<void> {
   try {
     await navigator.clipboard.writeText(coordenadas.value)
-    mensagemCopia.value = 'Coordenadas copiadas.'
+    mensagemCopia.value = t().ficha.copiadas
   } catch {
-    mensagemCopia.value = `Não foi possível copiar. Selecione o texto: ${coordenadas.value}`
+    mensagemCopia.value = t().ficha.falhaCopia(coordenadas.value)
   }
 }
 
@@ -70,16 +71,16 @@ defineExpose({ focar: () => titulo.value?.focus({ preventScroll: true }) })
         <h2 id="ficha-local-titulo" ref="titulo" class="ficha__titulo" tabindex="-1">{{ local.nome }}</h2>
         <p class="ficha__municipio">
           {{ local.municipio }}, {{ local.uf }}
-          <span v-if="local.precisao !== 'EXATA'" class="ficha__precisao">{{ ROTULO_PRECISAO[local.precisao] }}</span>
+          <span v-if="local.precisao !== 'EXATA'" class="ficha__precisao">{{ rotuloPrecisao(local.precisao) }}</span>
         </p>
       </div>
-      <button type="button" class="ficha__fechar" aria-label="Fechar ficha do local" @click="emit('fechar')">
+      <button type="button" class="ficha__fechar" :aria-label="t().ficha.fechar" @click="emit('fechar')">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
       </button>
     </div>
 
     <div class="ficha__acoes">
-      <RouterLink :to="rotaDaVistoria" class="botao botao--primario ficha__vistoria">Simular vistoria</RouterLink>
+      <RouterLink :to="rotaDaVistoria" class="botao botao--primario ficha__vistoria">{{ t().ficha.simularVistoria }}</RouterLink>
       <button
         type="button"
         class="botao botao--contorno"
@@ -87,51 +88,51 @@ defineExpose({ focar: () => titulo.value?.focus({ preventScroll: true }) })
         aria-controls="ficha-local-detalhes"
         @click="detalhesAbertos = !detalhesAbertos"
       >
-        Detalhes do local
+        {{ t().ficha.detalhes }}
         <svg class="ficha__seta" :class="{ 'ficha__seta--aberta': detalhesAbertos }" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
     </div>
 
     <div v-show="detalhesAbertos" id="ficha-local-detalhes" class="ficha__detalhes">
-      <p v-if="municipal" class="ficha__descricao">Só o município está confirmado na fonte. A vistoria pede um ponto documentado.</p>
+      <p v-if="municipal" class="ficha__descricao">{{ t().ficha.municipal }}</p>
       <p v-else-if="local.descricao" class="ficha__descricao">{{ local.descricao }}</p>
 
       <div class="ficha__coordenadas">
         <p>
-          <span class="ficha__rotulo">Latitude, longitude</span>
+          <span class="ficha__rotulo">{{ t().ficha.coordenadas }}</span>
           <span class="ficha__valor">{{ formatarCoordenada(local.latitude) }}, {{ formatarCoordenada(local.longitude) }}</span>
         </p>
-        <button type="button" class="botao botao--contorno ficha__copiar" @click="copiar">Copiar</button>
+        <button type="button" class="botao botao--contorno ficha__copiar" @click="copiar">{{ t().ficha.copiar }}</button>
       </div>
       <p class="ficha__copia" role="status">{{ mensagemCopia }}</p>
 
       <dl class="ficha__dados">
         <div>
-          <dt>Precisão</dt>
-          <dd>{{ ROTULO_PRECISAO[local.precisao] }}</dd>
+          <dt>{{ t().ficha.precisao }}</dt>
+          <dd>{{ rotuloPrecisao(local.precisao) }}</dd>
         </div>
         <div>
-          <dt>Fonte da localização</dt>
+          <dt>{{ t().ficha.fonte }}</dt>
           <dd>
-            <a :href="local.fonte.url" target="_blank" rel="noopener noreferrer">{{ local.fonte.nome }}<span class="visualmente-oculto"> (abre em nova aba)</span></a>
+            <a :href="local.fonte.url" target="_blank" rel="noopener noreferrer">{{ local.fonte.nome }}<span class="visualmente-oculto"> {{ t().comum.novaAba }}</span></a>
           </dd>
         </div>
         <div v-if="satelite">
-          <dt>Imagem de satélite</dt>
-          <dd v-if="dataDaImagem === 'carregando'">Consultando a data…</dd>
+          <dt>{{ t().ficha.imagem }}</dt>
+          <dd v-if="dataDaImagem === 'carregando'">{{ t().ficha.consultando }}</dd>
           <dd v-else-if="dataDaImagem">
-            Capturada em {{ formatarData(dataDaImagem.data) }}<template v-if="dataDaImagem.fornecedor"> · {{ dataDaImagem.fornecedor }}</template>
+            {{ t().ficha.capturada(formatarData(dataDaImagem.data)) }}<template v-if="dataDaImagem.fornecedor"> · {{ dataDaImagem.fornecedor }}</template>
           </dd>
-          <dd v-else>Data não informada</dd>
+          <dd v-else>{{ t().ficha.semData }}</dd>
         </div>
       </dl>
 
       <div class="ficha__links">
-        <a class="ficha__link" :href="linkGoogleMaps" target="_blank" rel="noopener noreferrer">Abrir no Google Maps<span class="visualmente-oculto"> (abre em nova aba)</span></a>
+        <a class="ficha__link" :href="linkGoogleMaps" target="_blank" rel="noopener noreferrer">{{ t().ficha.googleMaps }}<span class="visualmente-oculto"> {{ t().comum.novaAba }}</span></a>
         <button v-if="podeInclinar" type="button" class="ficha__link" :aria-pressed="inclinado" @click="emit('inclinar')">
-          {{ inclinado ? 'Ver de cima' : 'Inclinar (3D)' }}
+          {{ inclinado ? t().ficha.verDeCima : t().ficha.inclinar }}
         </button>
-        <RouterLink class="ficha__link" :to="{ name: 'projeto', params: { id: projeto.id } }">Ver projeto</RouterLink>
+        <RouterLink class="ficha__link" :to="{ name: 'projeto', params: { id: projeto.id } }">{{ t().ficha.verProjeto }}</RouterLink>
       </div>
     </div>
   </section>
@@ -146,7 +147,7 @@ defineExpose({ focar: () => titulo.value?.focus({ preventScroll: true }) })
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: var(--raio-g);
-  background: var(--branco);
+  background: var(--superficie);
   box-shadow: 0 10px 30px rgba(20, 20, 22, 0.28);
   font-size: 14px;
 }
@@ -195,9 +196,9 @@ defineExpose({ focar: () => titulo.value?.focus({ preventScroll: true }) })
 .ficha__precisao {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #fff4d6;
-  border: 1px solid #e3c36f;
-  color: #6b4a00;
+  background: var(--aviso-fundo);
+  border: 1px solid var(--aviso-borda);
+  color: var(--aviso-tinta);
   font-size: 12px;
   font-weight: 700;
 }

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import AppCabecalho from './components/AppCabecalho.vue'
 import AppRodape from './components/AppRodape.vue'
+import { t } from './i18n'
 </script>
 
 <template>
-  <a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+  <a class="pular-conteudo" href="#conteudo">{{ t().comum.pularConteudo }}</a>
   <AppCabecalho />
   <main id="conteudo" tabindex="-1">
     <RouterView />

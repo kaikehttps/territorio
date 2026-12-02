@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { api, ErroDeApi, SELO_SIMULACAO } from '../api/cliente'
+import { api, ErroDeApi } from '../api/cliente'
+import { t } from '../i18n'
 import type { Acompanhamento, Vistoria } from '../api/tipos'
 import { formatarData } from '../lib/formato'
 import { descreverMudancas, formatarPontos, textoDiferenca } from '../lib/vistoria'
@@ -46,7 +47,7 @@ async function carregar(): Promise<void> {
       document.getElementById(alvo)?.scrollIntoView({ block: 'start' })
     }
   } catch (e) {
-    erro.value = e instanceof ErroDeApi ? e.message : 'Não foi possível carregar o acompanhamento.'
+    erro.value = e instanceof ErroDeApi ? e.message : t().acompanhamento.erroCarregar
   }
 }
 
@@ -55,17 +56,18 @@ async function restaurar(): Promise<void> {
     await api.restaurarDemonstracao(props.projetoId)
     confirmandoRestauracao.value = false
     destacada.value = null
-    mensagem.value = `Demonstração de “${props.projetoNome}” restaurada ao cenário inicial. Os outros projetos não foram alterados.`
+    mensagem.value = t().acompanhamento.restaurado(props.projetoNome)
     await carregar()
     emit('alterado')
   } catch (e) {
-    mensagem.value = e instanceof ErroDeApi ? e.message : 'Não foi possível restaurar a demonstração.'
+    mensagem.value = e instanceof ErroDeApi ? e.message : t().acompanhamento.erroRestaurar
   }
 }
 
 function resumoDasMudancas(v: Vistoria): string {
   if (!v.pendencias.length) return '—'
-  return v.pendencias.map((m) => `${m.acao === 'RESOLVIDA' ? 'Resolvida' : m.acao === 'MANTIDA' ? 'Mantida' : 'Aberta'}: ${m.titulo}`).join(' · ')
+  const a = t().acompanhamento
+  return v.pendencias.map((m) => `${m.acao === 'RESOLVIDA' ? a.resolvida : m.acao === 'MANTIDA' ? a.mantida : a.aberta}: ${m.titulo}`).join(' · ')
 }
 
 watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada], carregar, { immediate: true })
@@ -75,21 +77,20 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
   <section id="acompanhamento" class="acompanhamento" aria-labelledby="titulo-acompanhamento">
     <header class="acompanhamento__cabecalho">
       <div>
-        <h2 id="titulo-acompanhamento">Acompanhamento</h2>
-        <p class="selo-simulacao">{{ SELO_SIMULACAO }}</p>
+        <h2 id="titulo-acompanhamento">{{ t().acompanhamento.titulo }}</h2>
+        <p class="selo-simulacao">{{ t().comum.selo }}</p>
       </div>
       <div class="acompanhamento__restaurar">
         <template v-if="!confirmandoRestauracao">
-          <button type="button" class="botao botao--contorno botao--pequeno" @click="confirmandoRestauracao = true">Restaurar demonstração deste projeto</button>
+          <button type="button" class="botao botao--contorno botao--pequeno" @click="confirmandoRestauracao = true">{{ t().acompanhamento.restaurar }}</button>
         </template>
         <div v-else class="confirmacao" role="alertdialog" aria-labelledby="texto-confirmacao">
           <p id="texto-confirmacao">
-            Restaurar a simulação de <strong>{{ projetoNome }}</strong>? Apaga só as vistorias e pendências registradas neste projeto.
-            Fichas, fontes e os outros projetos ficam como estão.
+            {{ t().acompanhamento.restaurarAntes }} <strong>{{ projetoNome }}</strong>{{ t().acompanhamento.restaurarDepois }}
           </p>
           <div>
-            <button type="button" class="botao botao--primario botao--pequeno" @click="restaurar">Restaurar {{ projetoNome }}</button>
-            <button type="button" class="botao botao--texto" @click="confirmandoRestauracao = false">Cancelar</button>
+            <button type="button" class="botao botao--primario botao--pequeno" @click="restaurar">{{ t().acompanhamento.restaurarConfirmar(projetoNome) }}</button>
+            <button type="button" class="botao botao--texto" @click="confirmandoRestauracao = false">{{ t().comum.cancelar }}</button>
           </div>
         </div>
       </div>
@@ -99,43 +100,43 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
 
     <template v-if="dados">
       <article v-if="destacada" id="o-que-mudou" class="mudou" tabindex="-1">
-        <h3>O que mudou nesta vistoria?</h3>
+        <h3>{{ t().acompanhamento.oQueMudou }}</h3>
         <p class="mudou__meta">
-          Vistoria de {{ formatarData(destacada.dataVistoria) }} · {{ destacada.etapaNome }}<template v-if="destacada.local"> · {{ destacada.local.nome }}</template>
+          {{ t().acompanhamento.vistoriaDe(formatarData(destacada.dataVistoria)) }} · {{ destacada.etapaNome }}<template v-if="destacada.local"> · {{ destacada.local.nome }}</template>
         </p>
         <ul>
           <li v-for="frase in descreverMudancas(destacada)" :key="frase">{{ frase }}</li>
         </ul>
-        <ul v-if="destacada.fotos.length" class="miniaturas" aria-label="Fotos desta vistoria">
+        <ul v-if="destacada.fotos.length" class="miniaturas" :aria-label="t().vistoria.fotosDaVistoria">
           <li v-for="(f, i) in destacada.fotos" :key="f.id">
-            <a :href="f.url" target="_blank" rel="noopener"><img :src="f.url" :alt="`Foto ${i + 1} da vistoria de ${formatarData(destacada.dataVistoria)}`" loading="lazy" /></a>
+            <a :href="f.url" target="_blank" rel="noopener"><img :src="f.url" :alt="t().acompanhamento.fotoAlt(i + 1, formatarData(destacada.dataVistoria))" loading="lazy" /></a>
           </li>
         </ul>
       </article>
 
       <div class="acompanhamento__grade">
         <article class="cartao-bloco">
-          <h3>Última vistoria</h3>
+          <h3>{{ t().acompanhamento.ultima }}</h3>
           <template v-if="ultima">
-            <p class="cartao-bloco__data">{{ formatarData(ultima.dataVistoria) }}<span v-if="ultima.inicial" class="etiqueta">Cenário inicial</span></p>
+            <p class="cartao-bloco__data">{{ formatarData(ultima.dataVistoria) }}<span v-if="ultima.inicial" class="etiqueta">{{ t().acompanhamento.cenarioInicial }}</span></p>
             <p class="cartao-bloco__etapa">{{ ultima.etapaNome }}</p>
-            <p v-if="ultima.local" class="cartao-bloco__local">Local: {{ ultima.local.nome }}</p>
+            <p v-if="ultima.local" class="cartao-bloco__local">{{ t().acompanhamento.local(ultima.local.nome) }}</p>
             <p class="cartao-bloco__medicao">
-              <template v-if="ultima.inicial">Medição de partida: {{ ultima.avancoMedido }}%</template>
+              <template v-if="ultima.inicial">{{ t().acompanhamento.medicaoDePartida(ultima.avancoMedido) }}</template>
               <template v-else>{{ ultima.avancoAnterior }}% → {{ ultima.avancoMedido }}% ({{ formatarPontos(ultima.evolucaoPontos) }})</template>
               · {{ textoDiferenca(ultima.diferencaPrevisto) }}
             </p>
             <p v-if="ultima.observacao" class="cartao-bloco__obs">“{{ ultima.observacao }}”</p>
           </template>
           <div v-if="vistoriasDoVisitante === 0" class="cartao-bloco__vazio">
-            <p>Nenhuma vistoria registrada por você ainda. O registro acima é o ponto de partida.</p>
-            <RouterLink :to="rotaDaVistoria" class="botao botao--primario botao--pequeno">Iniciar primeira vistoria</RouterLink>
+            <p>{{ t().acompanhamento.nenhumaVistoria }}</p>
+            <RouterLink :to="rotaDaVistoria" class="botao botao--primario botao--pequeno">{{ t().acompanhamento.iniciarPrimeira }}</RouterLink>
           </div>
         </article>
 
         <article class="cartao-bloco">
-          <h3>Pendências abertas <span class="contagem">{{ dados.pendenciasAbertas.length }}</span></h3>
-          <p v-if="!dados.pendenciasAbertas.length" class="cartao-bloco__vazio-texto">Nenhuma pendência aberta neste projeto.</p>
+          <h3>{{ t().acompanhamento.pendenciasAbertas }} <span class="contagem">{{ dados.pendenciasAbertas.length }}</span></h3>
+          <p v-if="!dados.pendenciasAbertas.length" class="cartao-bloco__vazio-texto">{{ t().acompanhamento.nenhumaPendencia }}</p>
           <ul v-else class="pendencias">
             <li
               v-for="p in dados.pendenciasAbertas"
@@ -145,65 +146,65 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
               :class="{ 'pendencia--destacada': p.id === pendenciaDestacada }"
               tabindex="-1"
             >
-              <p class="pendencia__titulo">{{ p.titulo }}<span v-if="p.exemplo" class="etiqueta">Exemplo fictício</span></p>
+              <p class="pendencia__titulo">{{ p.titulo }}<span v-if="p.exemplo" class="etiqueta">{{ t().acompanhamento.exemploFicticio }}</span></p>
               <p v-if="p.descricao" class="pendencia__descricao">{{ p.descricao }}</p>
-              <p class="pendencia__meta">Aberta em {{ formatarData(p.abertaEm) }}<template v-if="p.local"> · {{ p.local.nome }}</template></p>
+              <p class="pendencia__meta">{{ t().acompanhamento.abertaEm(formatarData(p.abertaEm)) }}<template v-if="p.local"> · {{ p.local.nome }}</template></p>
               <RouterLink
                 :to="{ name: 'vistoria', params: { id: projetoId }, query: p.local ? { local: String(p.local.id), pendencia: String(p.id) } : { pendencia: String(p.id) } }"
                 class="pendencia__acao"
-              >Conferir na vistoria</RouterLink>
+              >{{ t().acompanhamento.conferir }}</RouterLink>
             </li>
           </ul>
         </article>
       </div>
 
       <article class="cartao-bloco">
-        <h3>Avanço físico das etapas</h3>
-        <p class="cartao-bloco__nota">Percentual executado de cada etapa, medido em campo. Não é o avanço financeiro (curva S).</p>
+        <h3>{{ t().acompanhamento.avancoFisico }}</h3>
+        <p class="cartao-bloco__nota">{{ t().acompanhamento.notaFisico }}</p>
         <ul class="etapas">
           <li v-for="e in dados.etapas" :key="e.id" class="etapa">
             <div class="etapa__topo">
               <span class="etapa__nome">{{ e.nome }}</span>
-              <span class="etapa__valores">{{ e.avancoAtual }}% de {{ e.avancoPrevisto }}% previstos · {{ formatarPontos(e.diferencaPontos) }}</span>
+              <span class="etapa__valores">{{ t().acompanhamento.deXPrevistos(e.avancoAtual, e.avancoPrevisto) }} · {{ formatarPontos(e.diferencaPontos) }}</span>
             </div>
-            <div class="etapa__trilho" role="progressbar" :aria-valuenow="e.avancoAtual" aria-valuemin="0" aria-valuemax="100" :aria-label="`${e.nome}: avanço físico`">
+            <div class="etapa__trilho" role="progressbar" :aria-valuenow="e.avancoAtual" aria-valuemin="0" aria-valuemax="100" :aria-label="t().acompanhamento.ariaFisico(e.nome)">
               <div class="etapa__previsto" :style="{ width: `${e.avancoPrevisto}%` }"></div>
               <div class="etapa__atual" :style="{ width: `${e.avancoAtual}%` }"></div>
             </div>
-            <p class="etapa__meta">Última medição em {{ formatarData(e.ultimaMedicao) }}<template v-if="e.local"> · {{ e.local.nome }}</template></p>
+            <p class="etapa__meta">{{ t().acompanhamento.ultimaMedicao(formatarData(e.ultimaMedicao)) }}<template v-if="e.local"> · {{ e.local.nome }}</template></p>
           </li>
         </ul>
       </article>
 
       <article id="historico" class="cartao-bloco cartao-bloco--historico" tabindex="-1">
-        <h3>Histórico de vistorias</h3>
+        <h3>{{ t().acompanhamento.historico }}</h3>
         <div class="tabela-rolagem">
           <table class="tabela">
-            <caption class="visualmente-oculto">Vistorias simuladas deste projeto, da mais recente para a mais antiga</caption>
+            <caption class="visualmente-oculto">{{ t().acompanhamento.legendaTabela }}</caption>
             <thead>
               <tr>
-                <th scope="col">Data</th>
-                <th scope="col">Etapa e local</th>
-                <th scope="col">Avanço físico</th>
-                <th scope="col">Pendências</th>
-                <th scope="col">Observação e fotos</th>
+                <th scope="col">{{ t().acompanhamento.colData }}</th>
+                <th scope="col">{{ t().acompanhamento.colEtapa }}</th>
+                <th scope="col">{{ t().acompanhamento.colAvanco }}</th>
+                <th scope="col">{{ t().acompanhamento.colPendencias }}</th>
+                <th scope="col">{{ t().acompanhamento.colObservacao }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="v in dados.historico" :key="v.id" :class="{ 'tabela__nova': v.id === vistoriaDestacada }">
-                <td>{{ formatarData(v.dataVistoria) }}<span v-if="v.inicial" class="etiqueta">Cenário inicial</span></td>
+                <td>{{ formatarData(v.dataVistoria) }}<span v-if="v.inicial" class="etiqueta">{{ t().acompanhamento.cenarioInicial }}</span></td>
                 <td>{{ v.etapaNome }}<span v-if="v.local" class="tabela__sub">{{ v.local.nome }}</span></td>
                 <td class="tabela__numero">
                   <template v-if="v.inicial">{{ v.avancoMedido }}%</template>
                   <template v-else>{{ v.avancoAnterior }}% → {{ v.avancoMedido }}%</template>
-                  <span class="tabela__sub">{{ formatarPontos(v.diferencaPrevisto) }} do previsto</span>
+                  <span class="tabela__sub">{{ t().acompanhamento.doPrevisto(formatarPontos(v.diferencaPrevisto)) }}</span>
                 </td>
                 <td>{{ resumoDasMudancas(v) }}</td>
                 <td>
                   {{ v.observacao || (v.fotos.length ? '' : '—') }}
                   <span v-if="v.fotos.length" class="tabela__fotos">
                     <a v-for="(f, i) in v.fotos" :key="f.id" :href="f.url" target="_blank" rel="noopener">
-                      <img :src="f.url" :alt="`Foto ${i + 1} da vistoria de ${formatarData(v.dataVistoria)}`" loading="lazy" width="48" height="48" />
+                      <img :src="f.url" :alt="t().acompanhamento.fotoAlt(i + 1, formatarData(v.dataVistoria))" loading="lazy" width="48" height="48" />
                     </a>
                   </span>
                 </td>
@@ -238,10 +239,10 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
   display: inline-block;
   margin-top: 8px;
   padding: 3px 12px;
-  border: 1px dashed #b3261e;
+  border: 1px dashed var(--alerta);
   border-radius: 999px;
-  background: #fdecea;
-  color: #8c1d17;
+  background: var(--alerta-fundo);
+  color: var(--alerta-tinta);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -275,7 +276,7 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
 }
 
 .acompanhamento__erro {
-  color: #b3261e;
+  color: var(--alerta);
   font-weight: 600;
 }
 
@@ -283,7 +284,7 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
   padding: 18px 22px;
   border: 2px solid var(--sucesso);
   border-radius: var(--raio);
-  background: #eef7f0;
+  background: var(--sucesso-fundo);
   scroll-margin-top: calc(var(--altura-cabecalho) + 16px);
 }
 
@@ -325,7 +326,7 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
   padding: 20px 22px;
   border: 1px solid var(--linha);
   border-radius: var(--raio);
-  background: var(--branco);
+  background: var(--superficie);
 }
 
 .cartao-bloco h3 {
@@ -405,9 +406,9 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
   display: grid;
   gap: 3px;
   padding: 10px 12px;
-  border-left: 4px solid #b3261e;
+  border-left: 4px solid var(--alerta);
   border-radius: 0 8px 8px 0;
-  background: #fdf4f3;
+  background: var(--alerta-fundo);
 }
 
 .pendencia--destacada {
@@ -466,7 +467,7 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
   margin-top: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e8e4dc;
+  background: var(--trilho);
 }
 
 .etapa__previsto,
@@ -506,7 +507,7 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
   position: sticky;
   top: 0;
   padding: 8px 10px;
-  background: var(--branco);
+  background: var(--superficie);
   border-bottom: 2px solid var(--linha-forte);
   color: var(--tinta-suave);
   font-size: 12.5px;
@@ -533,7 +534,7 @@ watch(() => [props.projetoId, props.vistoriaDestacada, props.pendenciaDestacada]
 }
 
 .tabela__nova {
-  background: #eef7f0;
+  background: var(--sucesso-fundo);
 }
 
 .cartao-bloco__nota {

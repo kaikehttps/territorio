@@ -1,11 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { t } from './i18n'
 import { mapaStore } from './stores/mapaStore'
 
 const NOME_DO_SITE = 'Território · Quanta'
 
 declare module 'vue-router' {
   interface RouteMeta {
-    titulo?: string
+    /** Chave do título em t().titulos; as telas que carregam dados refinam o título depois. */
+    titulo?: 'projetos' | 'ficha' | 'vistoria' | 'simular'
   }
 }
 
@@ -16,14 +18,14 @@ export const router = createRouter({
       path: '/',
       name: 'mapa',
       component: () => import('./views/MapaProjetosView.vue'),
-      meta: { titulo: 'Projetos' },
+      meta: { titulo: 'projetos' },
     },
     {
       path: '/projetos/:id',
       name: 'projeto',
       component: () => import('./views/ProjetoFichaView.vue'),
       props: true,
-      meta: { titulo: 'Ficha do projeto' },
+      meta: { titulo: 'ficha' },
     },
     {
       // Rota específica por projeto: recarregar ou abrir o link preserva o contexto da vistoria.
@@ -31,14 +33,14 @@ export const router = createRouter({
       name: 'vistoria',
       component: () => import('./views/VistoriaView.vue'),
       props: true,
-      meta: { titulo: 'Vistoria' },
+      meta: { titulo: 'vistoria' },
     },
     {
       // Atalho do cabeçalho: com projeto e local escolhidos no mapa, abre a vistoria deles; senão, pede os dois.
       path: '/simular-vistoria',
       name: 'simular',
       component: () => import('./views/EscolherProjetoView.vue'),
-      meta: { titulo: 'Simular vistoria' },
+      meta: { titulo: 'simular' },
       beforeEnter: () => {
         if (!mapaStore.escolhidoPeloVisitante || !mapaStore.selecionadoId || mapaStore.localAtivoId === null) return true
         return { name: 'vistoria', params: { id: mapaStore.selecionadoId }, query: { local: String(mapaStore.localAtivoId) } }
@@ -55,5 +57,5 @@ export const router = createRouter({
 
 router.afterEach((para) => {
   // As telas que carregam dados refinam o título depois (ex.: nome do projeto).
-  document.title = para.meta.titulo ? `${para.meta.titulo} · ${NOME_DO_SITE}` : NOME_DO_SITE
+  document.title = para.meta.titulo ? `${t().titulos[para.meta.titulo]} · ${NOME_DO_SITE}` : NOME_DO_SITE
 })

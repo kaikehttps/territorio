@@ -1,3 +1,4 @@
+import { etiquetaDoIdioma, t } from '../i18n'
 import type { Acompanhamento, NovaVistoria, Problema, ProjetoDetalhe, ProjetoResumo, Vistoria } from './tipos'
 
 /** Erro com a mensagem em português vinda da API, pronta para exibir ao visitante. */
@@ -20,17 +21,18 @@ async function requisitar<T>(caminho: string, init?: RequestInit): Promise<T> {
       // FormData define o próprio Content-Type (multipart com boundary).
       headers: {
         Accept: 'application/json',
+        'Accept-Language': etiquetaDoIdioma(),
         ...(init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       },
     })
   } catch {
-    throw new ErroDeApi('Não foi possível falar com a API. Verifique se ela está em execução.', 0)
+    throw new ErroDeApi(t().comum.erroApi, 0)
   }
 
   if (!resposta.ok) {
     const problema = (await resposta.json().catch(() => ({}))) as Problema
     const primeiroCampo = problema.campos ? Object.values(problema.campos)[0] : undefined
-    throw new ErroDeApi(primeiroCampo ?? problema.detail ?? 'Algo deu errado. Tente novamente.', resposta.status, problema.campos)
+    throw new ErroDeApi(primeiroCampo ?? problema.detail ?? t().comum.erroGenerico, resposta.status, problema.campos)
   }
   return resposta.status === 204 ? (undefined as T) : ((await resposta.json()) as T)
 }
@@ -56,5 +58,3 @@ export const api = {
   restaurarDemonstracao: (id: string) => requisitar<void>(`${projeto(id)}/simulacao`, { method: 'DELETE' }),
 }
 
-/** Identificação obrigatória de tudo o que vem da simulação. */
-export const SELO_SIMULACAO = 'Vistoria simulada · Dados de demonstração'

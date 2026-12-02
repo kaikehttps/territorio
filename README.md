@@ -27,6 +27,7 @@
 - [O que é](#o-que-é)
 - [Rodando em 1 minuto](#rodando-em-1-minuto)
 - [Tutorial: da obra no mapa à vistoria salva](#tutorial-da-obra-no-mapa-à-vistoria-salva)
+- [Idiomas e modo escuro](#idiomas-e-modo-escuro)
 - [Como foi pensado](#como-foi-pensado)
 - [Arquitetura](#arquitetura)
 - [API](#api)
@@ -47,7 +48,7 @@ O **Território** reúne em um mapa os cinco projetos da linha **Bentham Obras**
 | 📄 **Documenta** | A ficha do projeto traz a atuação da Quanta e um marco público, sempre com a data e o link da fonte, e nunca afirma o andamento atual da obra. |
 | 📋 **Simula a vistoria** | Uma visita de campo registrada pelo celular: etapa, avanço físico, pendências que passam de uma visita para outra, observação e fotos. Tudo gravado no banco e marcado como **Vistoria simulada · Dados de demonstração**. |
 
-O foco é que **uma pessoa consiga achar a obra e registrar uma visita pelo celular, mesmo na primeira vez que usa o sistema**.
+O foco é que **uma pessoa consiga achar a obra e registrar uma visita pelo celular, mesmo na primeira vez que usa o sistema**. A interface fala português, inglês e espanhol, com modo claro e escuro.
 
 ---
 
@@ -187,6 +188,28 @@ Na mesma ficha, **Sobre a obra** separa o que é público do que é simulado: at
 
 ---
 
+## Idiomas e modo escuro
+
+<p align="center">
+  <img src="docs/imagens/12-menu-idiomas.png" alt="Menu de idiomas aberto no cabeçalho, com as bandeiras do Brasil, do Reino Unido e da Espanha" width="540">
+</p>
+
+No cabeçalho, a **bandeira** abre o menu de idiomas: **Português**, **English** e **Español**. Ao lado, o botão de **lua/sol** alterna entre o modo claro e o escuro. No celular, para o cabeçalho caber em telas de 360 px, o modo escuro fica dentro do mesmo menu da bandeira.
+
+<p align="center">
+  <img src="docs/imagens/11-escuro-espanhol.png" alt="Mapa em espanhol e no modo escuro, com a ficha da Estação Colégio Militar aberta" width="68%">
+  <img src="docs/imagens/13-celular-escuro-ingles.png" alt="Formulário de vistoria no celular, em inglês e no modo escuro" width="24%">
+</p>
+
+- **Primeira visita:** o idioma segue o navegador (espanhol ou inglês; qualquer outro abre em português) e o tema segue a preferência do sistema operacional. A escolha do visitante fica salva no navegador.
+- **Tudo traduzido:** telas, mensagens de validação, textos para leitores de tela, títulos das páginas e até os controles do mapa (*Zoom in*, *Acercar*). O atributo `lang` da página acompanha o idioma.
+- **Datas sempre em dia/mês/ano:** por isso o inglês usa a variante britânica (`dd/mm/yyyy`), com a bandeira do Reino Unido.
+- **Conteúdo das fontes continua em português:** nomes de projetos e estações, descrições, marcos e os dados da simulação vêm do banco como foram publicados. Fora do português, a ficha avisa isso uma vez. As bandeiras são desenhadas em SVG, porque o Windows não mostra emojis de bandeira.
+- **Sem dependência nova:** um módulo próprio (`frontend/src/i18n`) com um dicionário por idioma. O português é a referência, e o TypeScript recusa a compilação se faltar ou sobrar uma chave em inglês ou espanhol.
+- **Modo escuro por variáveis CSS:** as mesmas variáveis ganham outros valores em `:root[data-tema='escuro']`. O laranja das ações se mantém, e o laranja usado como texto clareia para manter o contraste. O tema é aplicado antes de o app montar, sem piscar.
+
+---
+
 ## Como foi pensado
 
 O fluxo segue o artigo *Bentham Obras: Um Sistema de Gestão Inteligente para a Construção Civil* (WebMedia 2019), que descreve o sistema real da Quanta:
@@ -224,7 +247,7 @@ flowchart LR
 ```
 
 - **Backend:** Spring Boot 4 com Spring Data JPA (`ddl-auto=validate`: quem cria o esquema é o Flyway), Bean Validation e erros em [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (`ProblemDetail`) com mensagens em português prontas para exibir. A vistoria, as decisões sobre pendências e as fotos são gravadas **numa única transação**. Um `Clock` no fuso `America/Fortaleza` decide o que é "hoje".
-- **Frontend:** Vue 3 com `<script setup>`, TypeScript em modo estrito, Vue Router e um store reativo do mapa salvo em `sessionStorage`, para que voltar de outra tela reabra o mapa exatamente como estava. MapLibre GL 6 com marcadores em DOM, que são botões acessíveis por teclado.
+- **Frontend:** Vue 3 com `<script setup>`, TypeScript em modo estrito, Vue Router, tradução e tema próprios e um store reativo do mapa salvo em `sessionStorage`, para que voltar de outra tela reabra o mapa exatamente como estava. MapLibre GL 6 com marcadores em DOM, que são botões acessíveis por teclado.
 - **Infra:** Docker Compose com três serviços. O nginx serve o build estático com cache longo para arquivos com hash e aceita uploads de até 20 MB.
 
 ### Modelo de dados
@@ -313,14 +336,14 @@ Erros chegam em português (`422`):
 
 ```bash
 cd backend && ./mvnw test   # 26 testes, em PostgreSQL real embutido (não precisa de Docker)
-cd frontend && npm test     # 13 testes de regras da interface
+cd frontend && npm test     # 14 testes de regras da interface e dos idiomas
 ```
 
 | Camada | O que é verificado |
 | --- | --- |
 | **API** (`ProjetoApiTest`, `SimulacaoApiTest`) | O percurso de 1 minuto (42% → 50%, pendência resolvida, recarga); pendência mantida ou nova; recusa de etapa, local ou pendência de outro projeto; referência municipal recusada como local; faixa de 0 a 100 e data futura; restauração por projeto; fotos gravadas, servidas só pelo projeto certo e apagadas na restauração; arquivo que não é imagem desfaz a transação inteira; **visita que não mexe na pendência a mantém aberta e grava etapa e local corretos** |
 | **Cálculo** (`AvancoCalculoTest`) | Evolução em pontos, diferença para o previsto, medição abaixo da anterior |
-| **Interface** (`vistoria.test.ts`) | Máscara e leitura de `dd/mm/aaaa` (inclusive 31/02), validação campo a campo, "Avanço de N pontos percentuais", "O que mudou" e o link do Google Maps |
+| **Interface** (`vistoria.test.ts`) | Máscara e leitura de `dd/mm/aaaa` (inclusive 31/02), validação campo a campo, "Avanço de N pontos percentuais", "O que mudou" e o link do Google Maps; os mesmos textos em inglês e espanhol; dicionários com as mesmas chaves e nenhum texto vazio |
 
 ---
 
@@ -380,6 +403,8 @@ Para exibir uma fotografia que hoje aponta para a fonte: obtenha a autorização
 │   │   ├── map/                  estilo, câmera, data da imagem, worker
 │   │   ├── lib/                  regras da vistoria, datas, coordenadas, redução de fotos
 │   │   ├── stores/               estado do mapa (sobrevive à navegação)
+│   │   ├── i18n/                 dicionários pt, en e es
+│   │   ├── tema.ts               modo claro e escuro
 │   │   └── api/                  cliente e tipos da API
 │   └── nginx.conf
 ├── docs/imagens/                 capturas de tela deste README

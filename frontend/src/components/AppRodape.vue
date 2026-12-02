@@ -1,6 +1,10 @@
+<script setup lang="ts">
+import { t } from '../i18n'
+</script>
+
 <template>
   <footer class="rodape">
-    <p>Estudo independente de portfólio · Kaike Ferreira Alves</p>
+    <p>{{ t().comum.rodape }}</p>
   </footer>
 </template>
 

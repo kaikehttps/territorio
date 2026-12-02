@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Foto } from '../api/tipos'
+import { t } from '../i18n'
 
 const props = defineProps<{ antes: Foto; depois: Foto; rotulo: string }>()
 
@@ -10,7 +11,7 @@ const arrastando = ref(false)
 const palco = ref<HTMLDivElement | null>(null)
 
 const arredondada = computed(() => Math.round(posicao.value))
-const textoDoValor = computed(() => `${arredondada.value}% antes, ${100 - arredondada.value}% depois`)
+const textoDoValor = computed(() => t().comparador.valor(arredondada.value, 100 - arredondada.value))
 const proporcao = computed(() => `${props.depois.largura ?? 16} / ${props.depois.altura ?? 9}`)
 
 function limitar(valor: number): number {
@@ -80,15 +81,15 @@ function teclado(evento: KeyboardEvent): void {
           :style="{ clipPath: `inset(0 ${100 - posicao}% 0 0)` }"
         />
 
-        <span class="comparador__chip comparador__chip--antes" aria-hidden="true">Antes</span>
-        <span class="comparador__chip comparador__chip--depois" aria-hidden="true">Depois</span>
+        <span class="comparador__chip comparador__chip--antes" aria-hidden="true">{{ t().comparador.antes }}</span>
+        <span class="comparador__chip comparador__chip--depois" aria-hidden="true">{{ t().comparador.depois }}</span>
 
         <div class="comparador__linha" :style="{ left: `${posicao}%` }">
           <button
             type="button"
             class="comparador__alca"
             role="slider"
-            :aria-label="`Comparador antes e depois: ${rotulo}`"
+            :aria-label="t().comparador.rotulo(rotulo)"
             aria-orientation="horizontal"
             aria-valuemin="0"
             aria-valuemax="100"
@@ -103,7 +104,7 @@ function teclado(evento: KeyboardEvent): void {
         </div>
       </div>
     </div>
-    <p class="comparador__dica">Arraste a divisória, clique na imagem ou use as setas do teclado (Shift para passos maiores).</p>
+    <p class="comparador__dica">{{ t().comparador.dica }}</p>
   </figure>
 </template>
 

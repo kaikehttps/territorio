@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ProjetoResumo } from '../api/tipos'
+import { t } from '../i18n'
 
 const props = defineProps<{ projeto: ProjetoResumo; selecionado: boolean; localAtivoId: number | null }>()
 defineEmits<{ selecionar: []; selecionarLocal: [localId: number] }>()
 
 const pendencias = computed(() => props.projeto.simulacao.pendenciasAbertas)
-const rotuloPendencias = computed(() => `${pendencias.value} ${pendencias.value === 1 ? 'pendência' : 'pendências'}`)
+const rotuloPendencias = computed(() => t().mapa.pendencias(pendencias.value))
 </script>
 
 <template>
@@ -23,7 +24,7 @@ const rotuloPendencias = computed(() => `${pendencias.value} ${pendencias.value 
     </button>
 
     <div v-if="selecionado" class="item__expandido">
-      <ul v-if="projeto.locais.length > 1" class="item__locais" :aria-label="`Locais de ${projeto.nome}`">
+      <ul v-if="projeto.locais.length > 1" class="item__locais" :aria-label="t().lista.locaisDe(projeto.nome)">
         <li v-for="local in projeto.locais" :key="local.id">
           <button
             type="button"
@@ -34,14 +35,14 @@ const rotuloPendencias = computed(() => `${pendencias.value} ${pendencias.value 
             <span class="item__ponto" aria-hidden="true"></span>
             <span>
               {{ local.nome }}
-              <span v-if="local.precisao === 'APROXIMADA'" class="item__precisao">aproximado</span>
-              <span v-else-if="local.precisao === 'MUNICIPAL'" class="item__precisao">município</span>
+              <span v-if="local.precisao === 'APROXIMADA'" class="item__precisao">{{ t().lista.aproximado }}</span>
+              <span v-else-if="local.precisao === 'MUNICIPAL'" class="item__precisao">{{ t().lista.municipio }}</span>
             </span>
           </button>
         </li>
       </ul>
       <RouterLink :to="{ name: 'projeto', params: { id: projeto.id } }" class="item__ver">
-        Ver projeto<span class="visualmente-oculto">: {{ projeto.nome }}</span>
+        {{ t().lista.verProjeto }}<span class="visualmente-oculto">: {{ projeto.nome }}</span>
       </RouterLink>
     </div>
   </li>
@@ -52,7 +53,7 @@ const rotuloPendencias = computed(() => `${pendencias.value} ${pendencias.value 
   list-style: none;
   border: 1px solid var(--linha);
   border-radius: var(--raio);
-  background: var(--branco);
+  background: var(--superficie);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -159,7 +160,7 @@ const rotuloPendencias = computed(() => `${pendencias.value} ${pendencias.value 
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--branco);
+  background: var(--superficie);
   border: 3px solid var(--laranja);
 }
 

@@ -1,4 +1,5 @@
 import type { Precisao } from '../api/tipos'
+import { t } from '../i18n'
 
 /**
  * Coordenadas em graus decimais com ponto (formato aceito por qualquer mapa ou GPS), sempre na ordem
@@ -18,8 +19,7 @@ export function urlGoogleMaps(latitude: number, longitude: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${formatarCoordenada(latitude)}%2C${formatarCoordenada(longitude)}`
 }
 
-export const ROTULO_PRECISAO: Record<Precisao, string> = {
-  EXATA: 'Local identificado',
-  APROXIMADA: 'Localização aproximada',
-  MUNICIPAL: 'Referência municipal',
+/** Nome do nível de precisão no idioma atual: "Local identificado", "Localização aproximada"... */
+export function rotuloPrecisao(precisao: Precisao): string {
+  return t().precisao[precisao]
 }

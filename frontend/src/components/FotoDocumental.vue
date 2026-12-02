@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Foto } from '../api/tipos'
+import { t } from '../i18n'
 
 defineProps<{
   foto: Foto
@@ -28,7 +29,7 @@ defineProps<{
       <circle cx="9" cy="11" r="1.8" />
       <path d="m21 16-5-5-8 8" />
     </svg>
-    <span>Foto na fonte</span>
+    <span>{{ t().fotoDocumental.naFonte }}</span>
   </div>
 
   <div v-else class="foto-fonte foto-fonte--panoramica">
@@ -38,17 +39,17 @@ defineProps<{
       <path d="m21 16-5-5-8 8" />
     </svg>
     <div class="foto-fonte__conteudo">
-      <p class="foto-fonte__eyebrow">Registro fotográfico</p>
+      <p class="foto-fonte__eyebrow">{{ t().fotoDocumental.registro }}</p>
       <p class="foto-fonte__legenda">{{ foto.legenda }}</p>
       <p v-if="foto.baseReutilizacao" class="foto-fonte__nota">
-        A reutilização desta fotografia não está confirmada pela fonte. {{ foto.baseReutilizacao }}
+        {{ t().fotoDocumental.naoConfirmada }} {{ foto.baseReutilizacao }}
       </p>
       <a class="botao botao--primario" :href="foto.fonte.url" target="_blank" rel="noopener noreferrer">
-        Ver fotografia na fonte
+        {{ t().fotoDocumental.verNaFonte }}
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M7 17 17 7M8 7h9v9" />
         </svg>
-        <span class="visualmente-oculto">(abre em nova aba)</span>
+        <span class="visualmente-oculto">{{ t().comum.novaAba }}</span>
       </a>
     </div>
   </div>

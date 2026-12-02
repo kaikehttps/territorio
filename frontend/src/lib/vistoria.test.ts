@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { Vistoria } from '../api/tipos'
-import { urlGoogleMaps, textoDasCoordenadas } from './coordenadas'
+import { idioma, t } from '../i18n'
+import { en } from '../i18n/en'
+import { es } from '../i18n/es'
+import { pt } from '../i18n/pt'
+import { textoDasCoordenadas, urlGoogleMaps } from './coordenadas'
 import {
   descreverMudancas,
   erroDaData,
@@ -9,16 +13,18 @@ import {
   lerAvanco,
   lerDataBrasileira,
   mascararData,
-  resumoDasPendencias,
   textoDiferenca,
   textoDoAvanco,
-  textoEvolucao,
-  validarVistoria,
 } from './vistoria'
 
-describe('prévia da medição', () => {
+// O idioma inicial segue o navegador (no Node, inglês); cada teste parte do português.
+beforeEach(() => {
+  idioma.value = 'pt'
+})
+
+describe('medição em relação ao previsto', () => {
   it('de 42% para 50% com 60% previstos', () => {
-    expect(textoEvolucao(50 - 42)).toBe('Avançou 8 pontos percentuais desde a última medição')
+    expect(textoDoAvanco(50 - 42)).toBe('Avanço de 8 pontos percentuais')
     expect(textoDiferenca(50 - 60)).toBe('10 pontos percentuais abaixo do previsto')
   })
 
@@ -26,35 +32,13 @@ describe('prévia da medição', () => {
     expect(textoDiferenca(-1)).toBe('1 ponto percentual abaixo do previsto')
     expect(textoDiferenca(5)).toBe('5 pontos percentuais acima do previsto')
     expect(textoDiferenca(0)).toBe('Em linha com o previsto')
-    expect(textoEvolucao(0)).toBe('Sem avanço desde a última medição')
+    expect(textoDoAvanco(1)).toBe('Avanço de 1 ponto percentual')
+    expect(textoDoAvanco(0)).toBe('Sem avanço desde a medição anterior')
   })
 
   it('formata pontos com o sinal matemático', () => {
     expect(formatarPontos(-18)).toBe('−18 p.p.')
     expect(formatarPontos(8)).toBe('+8 p.p.')
-  })
-
-  it('resume as decisões sobre pendências', () => {
-    expect(resumoDasPendencias(1, 0, 0)).toBe('1 resolvida nesta visita')
-    expect(resumoDasPendencias(0, 2, 1)).toBe('2 continuam pendentes · 1 nova')
-    expect(resumoDasPendencias(0, 0, 0)).toBe('Nenhuma alteração')
-  })
-})
-
-describe('lerAvanco e validarVistoria', () => {
-  it('aceita inteiros de 0 a 100 e recusa o resto', () => {
-    expect(lerAvanco(' 50% ')).toBe(50)
-    for (const invalido of ['', '5,5', '-3', '101', 'abc']) expect(lerAvanco(invalido)).toBeNull()
-  })
-
-  const base = { avancoDigitado: '50', data: '2026-12-02', avancoAnterior: 42, hoje: '2026-12-02', etapaId: 'll-trecho-a-revestimento' }
-
-  it('libera uma vistoria válida e explica cada recusa', () => {
-    expect(validarVistoria(base)).toBeNull()
-    expect(validarVistoria({ ...base, avancoDigitado: '30' })).toBe('O avanço acumulado não pode ser menor que a medição anterior desta etapa (42%).')
-    expect(validarVistoria({ ...base, avancoDigitado: '120' })).toBe('O avanço acumulado deve ser um número inteiro entre 0% e 100%.')
-    expect(validarVistoria({ ...base, data: '2026-12-03' })).toBe('A data da vistoria não pode estar no futuro.')
-    expect(validarVistoria({ ...base, etapaId: '' })).toBe('Escolha a etapa ou o trecho.')
   })
 })
 
@@ -77,6 +61,14 @@ describe('o que mudou nesta vistoria', () => {
       'A pendência “Trecho A · Sinalização provisória” foi encerrada. Placa reposta.',
     ])
   })
+
+  it('escreve o mesmo resumo em inglês e em espanhol', () => {
+    idioma.value = 'en'
+    expect(descreverMudancas(vistoria)[0]).toBe('Progress on “Trecho A · Revestimento e acabamentos do túnel” went from 42% to 50% (+8 pp).')
+    expect(descreverMudancas(vistoria)[1]).toBe('10 percentage points below plan (60% planned for the stage).')
+    idioma.value = 'es'
+    expect(descreverMudancas(vistoria)[3]).toBe('El pendiente «Trecho A · Sinalização provisória» se cerró. Placa reposta.')
+  })
 })
 
 describe('coordenadas', () => {
@@ -85,13 +77,19 @@ describe('coordenadas', () => {
     expect(textoDasCoordenadas(-3.73008, -38.51771)).toBe('-3.73008, -38.51771')
   })
 
-  it('não depende do idioma do navegador para o separador decimal', () => {
+  it('não depende do idioma para o separador decimal', () => {
+    idioma.value = 'es'
     expect(urlGoogleMaps(-7.1, -34.8)).toBe('https://www.google.com/maps/search/?api=1&query=-7.10000%2C-34.80000')
   })
 })
 
 describe('formulário de uma coluna', () => {
-  it('mascara e lê a data no formato brasileiro', () => {
+  it('aceita avanço inteiro de 0 a 100 e recusa o resto', () => {
+    expect(lerAvanco(' 50% ')).toBe(50)
+    for (const invalido of ['', '5,5', '-3', '101', 'abc']) expect(lerAvanco(invalido)).toBeNull()
+  })
+
+  it('mascara e lê a data no formato dia/mês/ano', () => {
     expect(mascararData('02122026')).toBe('02/12/2026')
     expect(mascararData('0212')).toBe('02/12')
     expect(lerDataBrasileira('02/12/2026')).toBe('2026-12-02')
@@ -114,9 +112,31 @@ describe('formulário de uma coluna', () => {
     expect(erroDoAvanco('0', null)).toBeNull()
   })
 
-  it('resume o avanço numa linha', () => {
-    expect(textoDoAvanco(8)).toBe('Avanço de 8 pontos percentuais')
-    expect(textoDoAvanco(1)).toBe('Avanço de 1 ponto percentual')
-    expect(textoDoAvanco(0)).toBe('Sem avanço desde a medição anterior')
+  it('valida no idioma escolhido', () => {
+    idioma.value = 'en'
+    expect(erroDoAvanco('40', 42)).toBe('Cannot be lower than the previous measurement (42%).')
+    expect(textoDoAvanco(8)).toBe('Progress of 8 percentage points')
+    idioma.value = 'es'
+    expect(erroDaData('03/12/2026', '2026-12-02')).toBe('La fecha no puede estar en el futuro.')
+    expect(t().validacao.formatoData).toBe('Usa el formato dd/mm/aaaa.')
+  })
+})
+
+describe('dicionários', () => {
+  /** Mesmas chaves em todos os idiomas (o TypeScript já garante; aqui também em tempo de execução). */
+  const chaves = (o: object, prefixo = ''): string[] =>
+    Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? chaves(v, `${prefixo}${k}.`) : [`${prefixo}${k}`]))
+
+  it('inglês e espanhol têm exatamente as chaves do português', () => {
+    expect(chaves(en).sort()).toEqual(chaves(pt).sort())
+    expect(chaves(es).sort()).toEqual(chaves(pt).sort())
+  })
+
+  it('nenhum texto de inglês ou espanhol ficou vazio, exceto o aviso que só existe fora do português', () => {
+    const vazios = (o: object, prefixo = ''): string[] =>
+      Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? vazios(v, `${prefixo}${k}.`) : v === '' ? [`${prefixo}${k}`] : []))
+    expect(vazios(en)).toEqual([])
+    expect(vazios(es)).toEqual([])
+    expect(vazios(pt)).toEqual(['comum.conteudoEmPortugues'])
   })
 })

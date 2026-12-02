@@ -21,8 +21,23 @@
   --tinta: #1f2022;
   --tinta-suave: #55575c;
   --sucesso: #2f6b3d;
+  --sucesso-fundo: #e6f2e8;
   --alerta: #b3261e;
   --alerta-tinta: #8c1d17;
+  --alerta-fundo: #fdecea;
+  --aviso-fundo: #fff4d6;
+  --aviso-borda: #e3c36f;
+  --aviso-tinta: #6b4a00;
+
+  /* Superfícies: cartões, campos e painéis (no claro, branco; no escuro, grafite) */
+  --superficie: #ffffff;
+  --cabecalho: #232426;
+  --trilho: #e8e4dc;
+  --veu: rgba(248, 246, 242, 0.88);
+  --veu-forte: rgba(248, 246, 242, 0.96);
+  /* Elemento escolhido em grupos de botões e selos fortes */
+  --destaque-fundo: #232426;
+  --destaque-texto: #ffffff;
 
   --raio: 12px;
   --raio-g: 16px;
@@ -37,6 +52,42 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   color-scheme: light;
+}
+
+/* ---------- Modo escuro ----------
+   Mesmas variáveis, outros valores. O laranja das ações continua o mesmo (texto branco com contraste AA);
+   o laranja usado como texto clareia para manter o contraste sobre o fundo escuro. */
+:root[data-tema=escuro] {
+  --papel: #121315;
+  --papel-2: #1a1b1e;
+  --superficie: #1e1f23;
+  --cabecalho: #0b0c0d;
+  --linha: #303237;
+  --linha-forte: #474a50;
+
+  --laranja-tinta: #ffa45f;
+  --laranja-fundo: #33210f;
+  --laranja-borda: #7b4517;
+
+  --tinta: #ecebe7;
+  --tinta-suave: #a7a9ae;
+  --sucesso: #82cf93;
+  --sucesso-fundo: #16291b;
+  --alerta: #d33b33;
+  --alerta-tinta: #ff958c;
+  --alerta-fundo: #36191a;
+  --aviso-fundo: #352b12;
+  --aviso-borda: #7a6421;
+  --aviso-tinta: #f2d37c;
+
+  --trilho: #34363b;
+  --veu: rgba(18, 19, 21, 0.86);
+  --veu-forte: rgba(18, 19, 21, 0.95);
+  --destaque-fundo: #ecebe7;
+  --destaque-texto: #121315;
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.35);
+
+  color-scheme: dark;
 }
 
 *,
@@ -163,7 +214,7 @@ img {
 }
 
 .botao--contorno {
-  background: var(--branco);
+  background: var(--superficie);
   border-color: var(--linha-forte);
   color: var(--tinta);
 }
@@ -202,7 +253,7 @@ img {
 }
 
 .cartao {
-  background: var(--branco);
+  background: var(--superficie);
   border: 1px solid var(--linha);
   border-radius: var(--raio);
 }

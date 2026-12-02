@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, ErroDeApi, SELO_SIMULACAO } from '../api/cliente'
+import { api, ErroDeApi } from '../api/cliente'
+import { t } from '../i18n'
 import type { ProjetoResumo } from '../api/tipos'
 import { mapaStore } from '../stores/mapaStore'
 
@@ -26,7 +27,7 @@ onMounted(async () => {
     // Projeto já escolhido no mapa (sem local): vem preenchido.
     if (mapaStore.escolhidoPeloVisitante && mapaStore.selecionadoId) projetoId.value = mapaStore.selecionadoId
   } catch (e) {
-    erro.value = e instanceof ErroDeApi ? e.message : 'Não foi possível carregar os projetos.'
+    erro.value = e instanceof ErroDeApi ? e.message : t().mapa.erroProjetos
   }
 })
 
@@ -40,35 +41,35 @@ function continuar(): void {
 <template>
   <div class="escolher">
     <div class="escolher__titulo">
-      <h1>Nova vistoria</h1>
-      <span class="selo" :title="SELO_SIMULACAO">Simulação<span class="visualmente-oculto"> · {{ SELO_SIMULACAO }}</span></span>
+      <h1>{{ t().vistoria.titulo }}</h1>
+      <span class="selo" :title="t().comum.selo">{{ t().vistoria.selo }}<span class="visualmente-oculto"> · {{ t().comum.selo }}</span></span>
     </div>
 
     <p v-if="erro" class="escolher__erro" role="alert">{{ erro }}</p>
 
     <form class="escolher__form" novalidate @submit.prevent="continuar">
       <div class="campo">
-        <label for="escolher-projeto">Projeto</label>
+        <label for="escolher-projeto">{{ t().escolher.projeto }}</label>
         <select id="escolher-projeto" v-model="projetoId" :aria-invalid="tentou && !projeto">
-          <option value="" disabled>Selecione o projeto</option>
+          <option value="" disabled>{{ t().escolher.selecioneProjeto }}</option>
           <option v-for="p in projetos" :key="p.id" :value="p.id">{{ p.nome }} · {{ p.municipio }}, {{ p.uf }}</option>
         </select>
-        <p v-if="tentou && !projeto" class="campo__erro">Selecione o projeto.</p>
+        <p v-if="tentou && !projeto" class="campo__erro">{{ t().escolher.erroProjeto }}</p>
       </div>
 
       <div class="campo">
-        <label for="escolher-local">Local</label>
+        <label for="escolher-local">{{ t().vistoria.local }}</label>
         <select id="escolher-local" v-model="localId" :disabled="!projeto" :aria-invalid="tentou && !!projeto && localId === null">
-          <option :value="null" disabled>{{ projeto ? 'Selecione o local' : 'Escolha antes o projeto' }}</option>
-          <option v-for="l in locais" :key="l.id" :value="l.id">{{ l.nome }}{{ l.precisao === 'APROXIMADA' ? ' (aproximado)' : '' }}</option>
+          <option :value="null" disabled>{{ projeto ? t().vistoria.selecioneLocal : t().escolher.escolhaAntes }}</option>
+          <option v-for="l in locais" :key="l.id" :value="l.id">{{ l.nome }}{{ l.precisao === 'APROXIMADA' ? ` ${t().vistoria.aproximado}` : '' }}</option>
         </select>
-        <p v-if="tentou && projeto && localId === null" class="campo__erro">Selecione o local.</p>
+        <p v-if="tentou && projeto && localId === null" class="campo__erro">{{ t().escolher.erroLocal }}</p>
       </div>
 
-      <button type="submit" class="botao botao--primario">Continuar</button>
+      <button type="submit" class="botao botao--primario">{{ t().escolher.continuar }}</button>
     </form>
 
-    <p class="escolher__mapa">Prefere achar no mapa? <RouterLink to="/">Abrir o mapa de projetos</RouterLink></p>
+    <p class="escolher__mapa">{{ t().escolher.prefereMapa }} <RouterLink to="/">{{ t().escolher.abrirMapa }}</RouterLink></p>
   </div>
 </template>
 
@@ -95,8 +96,8 @@ function continuar(): void {
 .selo {
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--grafite-900);
-  color: var(--branco);
+  background: var(--destaque-fundo);
+  color: var(--destaque-texto);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -126,7 +127,7 @@ function continuar(): void {
   padding: 10px 12px;
   border: 1.5px solid var(--linha-forte);
   border-radius: 10px;
-  background: var(--branco);
+  background: var(--superficie);
   font-size: 16px;
 }
 

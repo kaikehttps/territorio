@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { AttributionControl, Map as MapaGl, Marker, NavigationControl, ScaleControl, type PaddingOptions } from 'maplibre-gl'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { SELO_SIMULACAO } from '../api/cliente'
 import type { LocalDoProjeto, ProjetoResumo } from '../api/tipos'
 import { distanciaEmKm, duracaoDoVoo, enquadramentoDoEscopo, limitesDosPontos, suavizar } from '../map/camera'
 import { consultarDataDaImagem, type DataDaImagem } from '../map/dataDaImagem'
 import { aplicarCamada, aplicarEscopo, construirEstilo, ocultarRotulosDeCidade, ZOOM_DO_SATELITE } from '../map/estilo'
 import '../map/worker'
+import { t } from '../i18n'
 import { escolherProjeto, mapaStore, type Escopo } from '../stores/mapaStore'
 import FichaDoLocal from './FichaDoLocal.vue'
 
@@ -43,19 +43,7 @@ const inclinado = computed(() => pitchAtual.value > 10)
 const camadaEfetiva = computed<'mapa' | 'satelite'>(() =>
   mapaStore.camada === 'auto' ? (zoomAtual.value >= ZOOM_DO_SATELITE ? 'satelite' : 'mapa') : mapaStore.camada,
 )
-const rotuloReenquadrar = computed(() => (props.escopo === 'ce' ? 'Visão geral do Ceará' : 'Visão geral do Brasil'))
-
-const traducoes: Record<string, string> = {
-  'NavigationControl.ZoomIn': 'Aproximar',
-  'NavigationControl.ZoomOut': 'Afastar',
-  'NavigationControl.ResetBearing': 'Apontar o mapa para o norte',
-  'AttributionControl.ToggleAttribution': 'Mostrar ou ocultar créditos do mapa',
-  'AttributionControl.MapFeedback': 'Enviar comentário sobre o mapa',
-  'LogoControl.Title': 'Logotipo do MapLibre',
-  'Map.Title': 'Mapa',
-  'Marker.Title': 'Marcador',
-  'Popup.Close': 'Fechar',
-}
+const rotuloReenquadrar = computed(() => (props.escopo === 'ce' ? t().mapa.visaoCeara : t().mapa.visaoBrasil))
 
 /**
  * Zoom a partir do qual o projeto selecionado aparece pelos seus locais. Locais próximos entre si
@@ -95,7 +83,7 @@ function atualizarSelo(elemento: HTMLButtonElement, pendencias: number): void {
   const selo = elemento.querySelector<HTMLElement>('.terr-marcador__selo')!
   selo.hidden = pendencias === 0
   selo.textContent = String(pendencias)
-  selo.title = `${pendencias} ${pendencias === 1 ? 'pendência' : 'pendências'} · ${SELO_SIMULACAO}`
+  selo.title = `${t().mapa.pendencias(pendencias)} · ${t().comum.selo}`
 }
 
 function criarMarcadoresDeProjeto(): void {
@@ -114,7 +102,7 @@ function recriarMarcadoresDeLocal(): void {
   const projeto = projetoSelecionado.value
   if (!mapa || !projeto) return
   for (const local of projeto.locais) {
-    const rotulo = local.precisao === 'APROXIMADA' ? `${local.nome} (aprox.)` : local.nome
+    const rotulo = local.precisao === 'APROXIMADA' ? `${local.nome} ${t().mapa.aproximadoCurto}` : local.nome
     const elemento = criarBotao('terr-marcador terr-marcador--local', rotulo, () => selecionarLocal(local.id))
     const marcador = new Marker({ element: elemento, anchor: 'center' }).setLngLat([local.longitude, local.latitude]).addTo(mapa)
     marcadoresDeLocal.set(local.id, { marcador, elemento })
@@ -323,7 +311,7 @@ onMounted(async () => {
       container: recipiente.value,
       style: construirEstilo(ufs),
       attributionControl: false,
-      locale: traducoes,
+      locale: t().mapa.controles,
       minZoom: 3.2,
       maxZoom: 18,
       maxPitch: 72,
@@ -421,11 +409,11 @@ defineExpose({ selecionarProjeto, selecionarLocal, enquadrarEscopo })
 
 <template>
   <div class="mapa" :class="{ 'mapa--com-ficha': fichaVisivel }">
-    <div ref="recipiente" class="mapa__tela" role="region" aria-label="Mapa dos projetos"></div>
+    <div ref="recipiente" class="mapa__tela" role="region" :aria-label="t().mapa.regiao"></div>
 
-    <div class="mapa__camadas" role="group" aria-label="Fundo do mapa">
-      <button type="button" :aria-pressed="camadaEfetiva === 'mapa'" @click="escolherCamada('mapa')">Mapa</button>
-      <button type="button" :aria-pressed="camadaEfetiva === 'satelite'" @click="escolherCamada('satelite')">Satélite</button>
+    <div class="mapa__camadas" role="group" :aria-label="t().mapa.fundo">
+      <button type="button" :aria-pressed="camadaEfetiva === 'mapa'" @click="escolherCamada('mapa')">{{ t().mapa.camadaMapa }}</button>
+      <button type="button" :aria-pressed="camadaEfetiva === 'satelite'" @click="escolherCamada('satelite')">{{ t().mapa.camadaSatelite }}</button>
     </div>
 
     <button type="button" class="mapa__reenquadrar" :title="rotuloReenquadrar" :aria-label="rotuloReenquadrar" @click="enquadrarEscopo">
@@ -450,9 +438,9 @@ defineExpose({ selecionarProjeto, selecionarLocal, enquadrarEscopo })
       />
     </div>
 
-    <div v-if="carregando" class="mapa__aviso" role="status">Carregando o mapa…</div>
+    <div v-if="carregando" class="mapa__aviso" role="status">{{ t().mapa.carregandoMapa }}</div>
     <div v-else-if="falhou" class="mapa__aviso mapa__aviso--erro" role="alert">
-      Não foi possível carregar o mapa. Verifique a conexão e recarregue a página.
+      {{ t().mapa.erroMapa }}
     </div>
   </div>
 </template>
@@ -497,8 +485,8 @@ defineExpose({ selecionarProjeto, selecionarLocal, enquadrarEscopo })
 }
 
 .mapa__camadas button[aria-pressed='true'] {
-  background: var(--branco);
-  color: var(--tinta);
+  background: #ffffff;
+  color: #1f2022;
 }
 
 .mapa__camadas button:focus-visible {
@@ -517,8 +505,8 @@ defineExpose({ selecionarProjeto, selecionarLocal, enquadrarEscopo })
   padding: 0;
   border: 0;
   border-radius: 4px;
-  background: var(--branco);
-  color: var(--tinta);
+  background: #ffffff;
+  color: #1f2022;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
 }
 
@@ -546,7 +534,7 @@ defineExpose({ selecionarProjeto, selecionarLocal, enquadrarEscopo })
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(248, 246, 242, 0.88);
+  background: var(--veu);
   color: var(--tinta-suave);
   font-weight: 600;
   text-align: center;

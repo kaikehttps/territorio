@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, ErroDeApi, SELO_SIMULACAO } from '../api/cliente'
+import { api, ErroDeApi } from '../api/cliente'
 import type { Acompanhamento, Decisao, ProjetoDetalhe, Vistoria } from '../api/tipos'
+import { t } from '../i18n'
 import { LIMITE_DE_FOTOS, prepararFoto, type FotoPreparada } from '../lib/fotos'
 import { formatarData, hojeIso } from '../lib/formato'
 import { erroDaData, erroDoAvanco, lerAvanco, lerDataBrasileira, mascararData, textoDoAvanco } from '../lib/vistoria'
@@ -57,9 +58,9 @@ const avanco = computed(() => lerAvanco(avancoDigitado.value))
 const pendencias = computed(() => (acompanhamento.value?.pendenciasAbertas ?? []).filter((p) => p.local?.id === localId.value))
 const novasValidas = computed(() => novas.value.filter((n) => n.titulo.trim()))
 
-const erroLocal = computed(() => (local.value ? null : 'Escolha o local da vistoria.'))
+const erroLocal = computed(() => (local.value ? null : t().vistoria.erroLocal))
 const erroData = computed(() => erroDaData(dataDigitada.value, hoje))
-const erroEtapa = computed(() => (etapa.value ? null : 'Selecione a etapa ou o trecho.'))
+const erroEtapa = computed(() => (etapa.value ? null : t().vistoria.erroEtapa))
 const erroAvanco = computed(() => erroDoAvanco(avancoDigitado.value, etapa.value?.avancoAtual ?? null))
 const novaSemTitulo = computed(() => novas.value.some((n) => !n.titulo.trim()))
 
@@ -70,15 +71,15 @@ const linhaDoAvanco = computed(() => (etapa.value && avanco.value !== null && !e
 
 const resumoDasFotos = computed(() => {
   const partes: string[] = []
-  if (observacao.value.trim()) partes.push('com observação')
-  if (fotos.value.length) partes.push(`${fotos.value.length} ${fotos.value.length === 1 ? 'foto' : 'fotos'}`)
+  if (observacao.value.trim()) partes.push(t().vistoria.comObservacao)
+  if (fotos.value.length) partes.push(t().vistoria.fotos(fotos.value.length))
   return partes.join(' · ')
 })
 
 const fraseDeConfirmacao = computed(() => {
   const v = salva.value
   if (!v) return ''
-  return `A vistoria de ${formatarData(v.dataVistoria)} em ${v.local?.nome ?? projeto.value?.nome} foi salva no histórico do projeto: “${v.etapaNome}” está com ${v.avancoMedido}% de avanço acumulado (${textoDoAvanco(v.evolucaoPontos).toLowerCase()}).`
+  return t().vistoria.confirmacao(formatarData(v.dataVistoria), v.local?.nome ?? projeto.value?.nome ?? '', v.etapaNome, v.avancoMedido, textoDoAvanco(v.evolucaoPontos).toLowerCase())
 })
 
 async function carregar(): Promise<void> {
@@ -88,10 +89,10 @@ async function carregar(): Promise<void> {
     const [p, a] = await Promise.all([api.obterProjeto(props.id), api.acompanhamento(props.id)])
     projeto.value = p
     acompanhamento.value = a
-    document.title = `Nova vistoria · ${p.nome} · Território · Quanta`
+    document.title = `${t().vistoria.tituloDaPagina(p.nome)} · Território · Quanta`
     prepararFormulario()
   } catch (e) {
-    erroDeCarga.value = e instanceof ErroDeApi && e.status === 404 ? 'Este projeto não foi encontrado.' : e instanceof ErroDeApi ? e.message : 'Não foi possível carregar a vistoria.'
+    erroDeCarga.value = e instanceof ErroDeApi && e.status === 404 ? t().vistoria.projetoNaoEncontrado : e instanceof ErroDeApi ? e.message : t().vistoria.erroCarga
   } finally {
     carregando.value = false
   }
@@ -152,7 +153,7 @@ async function aoEscolherFotos(e: Event): Promise<void> {
   const escolhidas = Array.from(campo.files ?? [])
   campo.value = ''
   const vagas = LIMITE_DE_FOTOS - fotos.value.length
-  if (escolhidas.length > vagas) mensagemFotos.value = `Limite de ${LIMITE_DE_FOTOS} fotos por vistoria: ${escolhidas.length - Math.max(0, vagas)} não foram incluídas.`
+  if (escolhidas.length > vagas) mensagemFotos.value = t().vistoria.limiteFotos(LIMITE_DE_FOTOS, escolhidas.length - Math.max(0, vagas))
   else mensagemFotos.value = ''
   for (const arquivo of escolhidas.slice(0, Math.max(0, vagas))) {
     fotos.value.push(await prepararFoto(arquivo))
@@ -163,7 +164,7 @@ function removerFoto(chave: string): void {
   const foto = fotos.value.find((f) => f.chave === chave)
   if (foto) URL.revokeObjectURL(foto.previa)
   fotos.value = fotos.value.filter((f) => f.chave !== chave)
-  mensagemFotos.value = 'Foto removida.'
+  mensagemFotos.value = t().vistoria.fotoRemovida
 }
 
 function ampliar(foto: FotoPreparada): void {
@@ -226,7 +227,7 @@ async function salvar(): Promise<void> {
     confirmacao.value?.focus()
     window.scrollTo({ top: 0 })
   } catch (e) {
-    erroAoSalvar.value = e instanceof ErroDeApi ? e.message : 'Não foi possível salvar a vistoria.'
+    erroAoSalvar.value = e instanceof ErroDeApi ? e.message : t().vistoria.erroSalvar
   } finally {
     salvando.value = false
   }
@@ -246,10 +247,10 @@ watch(() => props.id, carregar, { immediate: true })
 
 <template>
   <div class="vistoria">
-    <p v-if="carregando" class="vistoria__estado" role="status">Carregando…</p>
+    <p v-if="carregando" class="vistoria__estado" role="status">{{ t().vistoria.carregando }}</p>
     <div v-else-if="erroDeCarga || !projeto || !acompanhamento" class="vistoria__estado vistoria__estado--erro" role="alert">
       <p>{{ erroDeCarga }}</p>
-      <RouterLink to="/simular-vistoria" class="botao botao--primario">Escolher projeto</RouterLink>
+      <RouterLink to="/simular-vistoria" class="botao botao--primario">{{ t().vistoria.escolherProjeto }}</RouterLink>
     </div>
 
     <!-- Depois de salvar: uma frase com o local e o avanço gravado, e os dois caminhos possíveis. -->
@@ -257,26 +258,26 @@ watch(() => props.id, carregar, { immediate: true })
       <div class="confirmacao__icone" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
       </div>
-      <h1 id="titulo-confirmacao">Vistoria salva</h1>
+      <h1 id="titulo-confirmacao">{{ t().vistoria.salva }}</h1>
       <p class="confirmacao__frase">{{ fraseDeConfirmacao }}</p>
-      <p class="confirmacao__selo">{{ SELO_SIMULACAO }}</p>
+      <p class="confirmacao__selo">{{ t().comum.selo }}</p>
       <div class="confirmacao__acoes">
         <RouterLink
           class="botao botao--primario"
           :to="{ name: 'projeto', params: { id }, query: { vistoria: String(salva.id) }, hash: '#historico' }"
         >
-          Ver histórico
+          {{ t().vistoria.verHistorico }}
         </RouterLink>
-        <button type="button" class="botao botao--contorno" @click="voltarAoMapa">Voltar ao mapa</button>
+        <button type="button" class="botao botao--contorno" @click="voltarAoMapa">{{ t().vistoria.voltarAoMapa }}</button>
       </div>
-      <button type="button" class="botao botao--texto" @click="registrarOutra">Registrar outra vistoria</button>
+      <button type="button" class="botao botao--texto" @click="registrarOutra">{{ t().vistoria.registrarOutra }}</button>
     </section>
 
     <form v-else class="formulario" novalidate @submit.prevent="salvar">
       <header class="formulario__cabecalho">
         <div class="formulario__titulo">
-          <h1>Nova vistoria</h1>
-          <span class="selo" :title="SELO_SIMULACAO">Simulação<span class="visualmente-oculto"> · {{ SELO_SIMULACAO }}</span></span>
+          <h1>{{ t().vistoria.titulo }}</h1>
+          <span class="selo" :title="t().comum.selo">{{ t().vistoria.selo }}<span class="visualmente-oculto"> · {{ t().comum.selo }}</span></span>
         </div>
         <p class="formulario__projeto">{{ projeto.nome }}</p>
 
@@ -286,10 +287,10 @@ watch(() => props.id, carregar, { immediate: true })
           </svg>
           <span>{{ local.nome }}</span>
           <span aria-hidden="true">·</span>
-          <button type="button" class="link" @click="alterandoLocal = true">Alterar<span class="visualmente-oculto"> local</span></button>
+          <button type="button" class="link" @click="alterandoLocal = true">{{ t().vistoria.alterar }}<span class="visualmente-oculto"> {{ t().vistoria.alterarLocal }}</span></button>
         </p>
         <div v-else class="campo">
-          <label for="campo-local">Local</label>
+          <label for="campo-local">{{ t().vistoria.local }}</label>
           <select
             id="campo-local"
             ref="campoLocal"
@@ -298,9 +299,9 @@ watch(() => props.id, carregar, { immediate: true })
             :aria-describedby="mostrar('local') && erroLocal ? 'erro-local' : undefined"
             @blur="tocados.local = true"
           >
-            <option :value="null" disabled>Selecione o local</option>
+            <option :value="null" disabled>{{ t().vistoria.selecioneLocal }}</option>
             <option v-for="l in locaisDocumentados" :key="l.id" :value="l.id">
-              {{ l.nome }}{{ l.precisao === 'APROXIMADA' ? ' (aproximado)' : '' }}
+              {{ l.nome }}{{ l.precisao === 'APROXIMADA' ? ` ${t().vistoria.aproximado}` : '' }}
             </option>
           </select>
           <p v-if="mostrar('local') && erroLocal" id="erro-local" class="campo__erro">{{ erroLocal }}</p>
@@ -308,7 +309,7 @@ watch(() => props.id, carregar, { immediate: true })
       </header>
 
       <div class="campo">
-        <label for="campo-data">Data da vistoria</label>
+        <label for="campo-data">{{ t().vistoria.data }}</label>
         <input
           id="campo-data"
           ref="campoData"
@@ -316,7 +317,7 @@ watch(() => props.id, carregar, { immediate: true })
           type="text"
           inputmode="numeric"
           autocomplete="off"
-          placeholder="dd/mm/aaaa"
+          :placeholder="t().comum.placeholderData"
           maxlength="10"
           class="campo__curto"
           :aria-invalid="mostrar('data') && !!erroData"
@@ -328,7 +329,7 @@ watch(() => props.id, carregar, { immediate: true })
       </div>
 
       <div class="campo">
-        <label for="campo-etapa">Etapa ou trecho</label>
+        <label for="campo-etapa">{{ t().vistoria.etapa }}</label>
         <select
           id="campo-etapa"
           ref="campoEtapa"
@@ -337,11 +338,11 @@ watch(() => props.id, carregar, { immediate: true })
           :aria-describedby="mostrar('etapa') && erroEtapa ? 'erro-etapa' : undefined"
           @blur="tocados.etapa = true"
         >
-          <option value="" disabled>Selecione a etapa</option>
-          <optgroup v-if="etapasDoLocal.length" :label="local ? `Neste local` : 'Etapas'">
+          <option value="" disabled>{{ t().vistoria.selecioneEtapa }}</option>
+          <optgroup v-if="etapasDoLocal.length" :label="local ? t().vistoria.nesteLocal : t().vistoria.etapas">
             <option v-for="e in etapasDoLocal" :key="e.id" :value="e.id">{{ e.nome }}</option>
           </optgroup>
-          <optgroup v-if="outrasEtapas.length" :label="etapasDoLocal.length ? 'Outros locais do projeto' : 'Etapas do projeto'">
+          <optgroup v-if="outrasEtapas.length" :label="etapasDoLocal.length ? t().vistoria.outrosLocais : t().vistoria.etapasDoProjeto">
             <option v-for="e in outrasEtapas" :key="e.id" :value="e.id">{{ e.nome }}</option>
           </optgroup>
         </select>
@@ -349,7 +350,7 @@ watch(() => props.id, carregar, { immediate: true })
       </div>
 
       <div class="campo">
-        <label for="campo-avanco">Avanço acumulado</label>
+        <label for="campo-avanco">{{ t().vistoria.avanco }}</label>
         <div class="campo__avanco">
           <input
             id="campo-avanco"
@@ -365,7 +366,7 @@ watch(() => props.id, carregar, { immediate: true })
           />
           <span class="campo__sufixo" aria-hidden="true">%</span>
         </div>
-        <p v-if="etapa" id="ajuda-avanco" class="campo__ajuda">Anterior {{ etapa.avancoAtual }}% · Previsto {{ etapa.avancoPrevisto }}%</p>
+        <p v-if="etapa" id="ajuda-avanco" class="campo__ajuda">{{ t().vistoria.anteriorPrevisto(etapa.avancoAtual, etapa.avancoPrevisto) }}</p>
         <p v-if="erroAvancoVisivel" id="erro-avanco" class="campo__erro" aria-live="polite">{{ erroAvancoVisivel }}</p>
         <p v-else-if="linhaDoAvanco" id="linha-avanco" class="campo__linha" aria-live="polite">{{ linhaDoAvanco }}</p>
       </div>
@@ -375,27 +376,27 @@ watch(() => props.id, carregar, { immediate: true })
         <h2>
           <button type="button" class="sanfona__botao" :aria-expanded="pendenciasAbertas" aria-controls="sanfona-pendencias" @click="pendenciasAbertas = !pendenciasAbertas">
             <span class="sanfona__textos">
-              <span>Pendências ({{ pendencias.length }})</span>
-              <span v-if="novasValidas.length" class="sanfona__resumo">+{{ novasValidas.length }} {{ novasValidas.length === 1 ? 'nova' : 'novas' }}</span>
+              <span>{{ t().vistoria.pendencias(pendencias.length) }}</span>
+              <span v-if="novasValidas.length" class="sanfona__resumo">{{ t().vistoria.novas(novasValidas.length) }}</span>
             </span>
             <svg class="sanfona__seta" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
         </h2>
         <div v-show="pendenciasAbertas" id="sanfona-pendencias" class="sanfona__conteudo">
-          <p v-if="!pendencias.length" class="sanfona__vazio">Nenhuma pendência aberta neste local.</p>
+          <p v-if="!pendencias.length" class="sanfona__vazio">{{ t().vistoria.semPendencias }}</p>
           <ul v-else class="pendencias">
             <li v-for="p in pendencias" :key="p.id" class="pendencia">
               <p class="pendencia__titulo">{{ p.titulo }}</p>
               <p v-if="p.descricao" class="pendencia__descricao">{{ p.descricao }}</p>
-              <div class="pendencia__opcoes" role="group" :aria-label="`Situação de ${p.titulo}`">
-                <button type="button" :aria-pressed="decisoes[p.id]?.decisao === 'MANTER'" @click="alternarDecisao(p.id, 'MANTER')">Manter pendente</button>
-                <button type="button" :aria-pressed="decisoes[p.id]?.decisao === 'RESOLVER'" @click="alternarDecisao(p.id, 'RESOLVER')">Marcar resolvida</button>
+              <div class="pendencia__opcoes" role="group" :aria-label="t().vistoria.situacaoDe(p.titulo)">
+                <button type="button" :aria-pressed="decisoes[p.id]?.decisao === 'MANTER'" @click="alternarDecisao(p.id, 'MANTER')">{{ t().vistoria.manter }}</button>
+                <button type="button" :aria-pressed="decisoes[p.id]?.decisao === 'RESOLVER'" @click="alternarDecisao(p.id, 'RESOLVER')">{{ t().vistoria.resolver }}</button>
               </div>
               <p class="pendencia__estado">
-                {{ decisoes[p.id]?.decisao === 'RESOLVER' ? 'Será encerrada ao salvar.' : decisoes[p.id]?.decisao === 'MANTER' ? 'Continua aberta, conferida nesta visita.' : `Não avaliada: continua aberta. Aberta em ${formatarData(p.abertaEm)}.` }}
+                {{ decisoes[p.id]?.decisao === 'RESOLVER' ? t().vistoria.estadoResolver : decisoes[p.id]?.decisao === 'MANTER' ? t().vistoria.estadoManter : t().vistoria.estadoNaoAvaliada(formatarData(p.abertaEm)) }}
               </p>
               <div v-if="decisoes[p.id]?.decisao" class="campo campo--compacto">
-                <label :for="`nota-${p.id}`">O que foi conferido <span class="opcional">(opcional)</span></label>
+                <label :for="`nota-${p.id}`">{{ t().vistoria.oQueFoiConferido }} <span class="opcional">{{ t().vistoria.opcional }}</span></label>
                 <input :id="`nota-${p.id}`" v-model="decisoes[p.id]!.nota" type="text" maxlength="240" />
               </div>
             </li>
@@ -403,25 +404,25 @@ watch(() => props.id, carregar, { immediate: true })
 
           <div v-for="(n, i) in novas" :key="n.chave" class="nova">
             <div class="campo campo--compacto">
-              <label :for="`nova-titulo-${n.chave}`">Nova pendência {{ novas.length > 1 ? i + 1 : '' }}</label>
+              <label :for="`nova-titulo-${n.chave}`">{{ t().vistoria.novaPendencia(novas.length > 1 ? i + 1 : null) }}</label>
               <input
                 :id="`nova-titulo-${n.chave}`"
                 v-model="n.titulo"
                 type="text"
                 maxlength="120"
-                placeholder="Ex.: Acesso norte · Iluminação do tapume"
+                :placeholder="t().vistoria.exemploTitulo"
                 :aria-invalid="tentouSalvar && !n.titulo.trim()"
               />
-              <p v-if="tentouSalvar && !n.titulo.trim()" class="campo__erro">Dê um título ou remova a pendência.</p>
+              <p v-if="tentouSalvar && !n.titulo.trim()" class="campo__erro">{{ t().vistoria.semTitulo }}</p>
             </div>
             <div class="campo campo--compacto">
-              <label :for="`nova-descricao-${n.chave}`">Descrição <span class="opcional">(opcional)</span></label>
+              <label :for="`nova-descricao-${n.chave}`">{{ t().vistoria.descricao }} <span class="opcional">{{ t().vistoria.opcional }}</span></label>
               <input :id="`nova-descricao-${n.chave}`" v-model="n.descricao" type="text" maxlength="300" />
             </div>
-            <button type="button" class="link" @click="novas.splice(i, 1)">Remover<span class="visualmente-oculto"> nova pendência {{ i + 1 }}</span></button>
+            <button type="button" class="link" @click="novas.splice(i, 1)">{{ t().vistoria.remover }}<span class="visualmente-oculto"> {{ t().vistoria.removerNova(i + 1) }}</span></button>
           </div>
 
-          <button v-if="novas.length < 5" type="button" class="botao botao--contorno sanfona__adicionar" @click="adicionarPendencia">Adicionar pendência</button>
+          <button v-if="novas.length < 5" type="button" class="botao botao--contorno sanfona__adicionar" @click="adicionarPendencia">{{ t().vistoria.adicionarPendencia }}</button>
         </div>
       </section>
 
@@ -429,7 +430,7 @@ watch(() => props.id, carregar, { immediate: true })
         <h2>
           <button type="button" class="sanfona__botao" :aria-expanded="observacaoAberta" aria-controls="sanfona-observacao" @click="observacaoAberta = !observacaoAberta">
             <span class="sanfona__textos">
-              <span>Observação e fotos</span>
+              <span>{{ t().vistoria.observacaoEFotos }}</span>
               <span v-if="resumoDasFotos" class="sanfona__resumo">{{ resumoDasFotos }}</span>
             </span>
             <svg class="sanfona__seta" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -437,18 +438,18 @@ watch(() => props.id, carregar, { immediate: true })
         </h2>
         <div v-show="observacaoAberta" id="sanfona-observacao" class="sanfona__conteudo">
           <div class="campo campo--compacto">
-            <label for="campo-observacao">Observação</label>
+            <label for="campo-observacao">{{ t().vistoria.observacao }}</label>
             <textarea id="campo-observacao" v-model="observacao" rows="3" maxlength="500" aria-describedby="contador-observacao"></textarea>
             <p id="contador-observacao" class="campo__ajuda campo__contador">{{ observacao.length }}/500</p>
           </div>
 
-          <ul v-if="fotos.length" class="fotos" aria-label="Fotos desta vistoria">
+          <ul v-if="fotos.length" class="fotos" :aria-label="t().vistoria.fotosDaVistoria">
             <li v-for="(f, i) in fotos" :key="f.chave" class="foto">
               <button type="button" class="foto__previa" @click="ampliar(f)">
-                <img :src="f.previa" :alt="`Foto ${i + 1}`" />
-                <span class="visualmente-oculto">Ampliar foto {{ i + 1 }}</span>
+                <img :src="f.previa" :alt="t().vistoria.foto(i + 1)" />
+                <span class="visualmente-oculto">{{ t().vistoria.ampliarFoto(i + 1) }}</span>
               </button>
-              <button type="button" class="foto__remover" @click="removerFoto(f.chave)">Remover<span class="visualmente-oculto"> foto {{ i + 1 }}</span></button>
+              <button type="button" class="foto__remover" @click="removerFoto(f.chave)">{{ t().vistoria.remover }}<span class="visualmente-oculto"> {{ t().vistoria.removerFoto(i + 1) }}</span></button>
             </li>
           </ul>
           <p class="campo__ajuda" role="status">{{ mensagemFotos }}</p>
@@ -463,21 +464,21 @@ watch(() => props.id, carregar, { immediate: true })
             @change="aoEscolherFotos"
           />
           <label for="campo-fotos" class="botao botao--contorno sanfona__adicionar" :class="{ desativado: fotos.length >= LIMITE_DE_FOTOS }">
-            Adicionar fotos
+            {{ t().vistoria.adicionarFotos }}
           </label>
-          <p class="campo__ajuda">{{ fotos.length }} de {{ LIMITE_DE_FOTOS }}</p>
+          <p class="campo__ajuda">{{ t().vistoria.deLimite(fotos.length, LIMITE_DE_FOTOS) }}</p>
         </div>
       </section>
 
       <div class="formulario__salvar">
         <p v-if="erroAoSalvar" class="campo__erro" role="alert">{{ erroAoSalvar }}</p>
-        <button type="submit" class="botao botao--primario" :disabled="salvando">{{ salvando ? 'Salvando…' : 'Salvar vistoria' }}</button>
+        <button type="submit" class="botao botao--primario" :disabled="salvando">{{ salvando ? t().vistoria.salvando : t().vistoria.salvar }}</button>
       </div>
     </form>
 
-    <dialog ref="dialogo" class="ampliada" aria-label="Foto ampliada" @close="fotoAmpliada = null" @click.self="dialogo?.close()">
-      <img v-if="fotoAmpliada" :src="fotoAmpliada.previa" alt="Foto ampliada" />
-      <form method="dialog"><button class="botao botao--contorno">Fechar</button></form>
+    <dialog ref="dialogo" class="ampliada" :aria-label="t().vistoria.fotoAmpliada" @close="fotoAmpliada = null" @click.self="dialogo?.close()">
+      <img v-if="fotoAmpliada" :src="fotoAmpliada.previa" :alt="t().vistoria.fotoAmpliada" />
+      <form method="dialog"><button class="botao botao--contorno">{{ t().comum.fechar }}</button></form>
     </dialog>
   </div>
 </template>
@@ -529,8 +530,8 @@ watch(() => props.id, carregar, { immediate: true })
 .selo {
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--grafite-900);
-  color: var(--branco);
+  background: var(--destaque-fundo);
+  color: var(--destaque-texto);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -585,7 +586,7 @@ watch(() => props.id, carregar, { immediate: true })
   padding: 10px 12px;
   border: 1.5px solid var(--linha-forte);
   border-radius: 10px;
-  background: var(--branco);
+  background: var(--superficie);
   font-size: 16px; /* 16 px evita o zoom automático do iOS ao focar */
 }
 
@@ -671,7 +672,7 @@ watch(() => props.id, carregar, { immediate: true })
 .sanfona {
   border: 1px solid var(--linha);
   border-radius: var(--raio);
-  background: var(--branco);
+  background: var(--superficie);
 }
 
 .sanfona h2 {
@@ -776,15 +777,15 @@ watch(() => props.id, carregar, { immediate: true })
   padding: 0 8px;
   border: 1.5px solid var(--linha-forte);
   border-radius: 10px;
-  background: var(--branco);
+  background: var(--superficie);
   font-size: 14px;
   font-weight: 700;
 }
 
 .pendencia__opcoes button[aria-pressed='true'] {
-  border-color: var(--grafite-900);
-  background: var(--grafite-900);
-  color: var(--branco);
+  border-color: var(--destaque-fundo);
+  background: var(--destaque-fundo);
+  color: var(--destaque-texto);
 }
 
 .pendencia__estado {
@@ -853,7 +854,7 @@ watch(() => props.id, carregar, { immediate: true })
   gap: 8px;
   margin: 0 calc(-1 * var(--margem));
   padding: 12px var(--margem) calc(12px + env(safe-area-inset-bottom));
-  background: rgba(248, 246, 242, 0.96);
+  background: var(--veu-forte);
   border-top: 1px solid var(--linha);
   backdrop-filter: blur(6px);
 }
@@ -872,7 +873,7 @@ watch(() => props.id, carregar, { immediate: true })
   padding: 28px 24px;
   border: 1px solid var(--linha);
   border-radius: var(--raio-g);
-  background: var(--branco);
+  background: var(--superficie);
 }
 
 .confirmacao:focus {
@@ -885,7 +886,7 @@ watch(() => props.id, carregar, { immediate: true })
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #e3f1e6;
+  background: var(--sucesso-fundo);
   color: var(--sucesso);
 }
 
