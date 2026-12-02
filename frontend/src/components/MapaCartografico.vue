@@ -220,7 +220,7 @@ function enquadrarLocais(projeto: ProjetoResumo): void {
   const { clientWidth: largura, clientHeight: altura } = recipiente.value
   const baixo = coberturaInferior() + 48
   // Os rótulos se estendem para a direita do ponto: mais folga desse lado.
-  const padding: PaddingOptions = { top: 72, left: 48, right: Math.min(190, largura * 0.4), bottom: Math.min(baixo, altura - 160) }
+  const padding: PaddingOptions = { top: 72, left: 48, right: Math.min(250, largura * 0.58), bottom: Math.min(baixo, altura - 160) }
   mapa.fitBounds(limitesDosPontos(projeto.locais.map((l) => [l.longitude, l.latitude])), {
     padding,
     maxZoom: 14,
